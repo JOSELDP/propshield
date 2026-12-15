@@ -205,6 +205,12 @@
             </span>
             <span>Broker NT8</span>
           </button>
+          <button id="navAdminBtn" data-tab="admin" class="hidden nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-amber-300 hover:text-white hover:bg-amber-500/10 transition-all">
+            <span class="w-7 h-7 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-300">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.74 0-1.25.4-1.51 1z"/></svg>
+            </span>
+            <span>Admin</span>
+          </button>
         </nav>
       </div>
 
@@ -244,6 +250,7 @@
         <button data-tab="journal" class="nav-btn-mob px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 whitespace-nowrap">Bitácora</button>
         <button data-tab="plans" class="nav-btn-mob px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 whitespace-nowrap">Planes</button>
         <button data-tab="broker" class="nav-btn-mob px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 whitespace-nowrap">Broker NT8</button>
+        <button id="navAdminBtnMob" data-tab="admin" class="hidden nav-btn-mob px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-300 whitespace-nowrap">Admin</button>
       </div>
 
       <!-- Desktop Elegant Header Bar -->
@@ -610,7 +617,7 @@
                   <h4 class="text-lg font-bold text-white">Plan Mensual Pro</h4>
                   <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-slate-300">Flexible</span>
                 </div>
-                <p class="text-3xl font-extrabold text-white">$19 <span class="text-sm font-normal text-slate-400">USD / mes</span></p>
+                <p class="text-3xl font-extrabold text-white"><span id="planMonthlyPriceText">$19</span> <span id="planMonthlyCurText" class="text-sm font-normal text-slate-400">USD / mes</span></p>
                 <ul class="space-y-2 text-xs text-slate-300">
                   <li>✓ Protección en tiempo real para NinjaTrader 8</li>
                   <li>✓ Reglas diarias + Profit Lock + Anti-movimiento de Stop</li>
@@ -630,7 +637,7 @@
                   <h4 class="text-lg font-bold text-white">Plan Anual Pro</h4>
                   <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Ahorra 35%</span>
                 </div>
-                <p class="text-3xl font-extrabold text-white">$149 <span class="text-sm font-normal text-slate-400">USD / año</span></p>
+                <p class="text-3xl font-extrabold text-white"><span id="planAnnualPriceText">$149</span> <span id="planAnnualCurText" class="text-sm font-normal text-slate-400">USD / año</span></p>
                 <ul class="space-y-2 text-xs text-slate-300">
                   <li>✓ Todo lo incluido en el Plan Mensual Pro</li>
                   <li>✓ Equivale a $12.40 USD/mes (ahorras $79 al año)</li>
@@ -701,6 +708,71 @@
           </div>
         </section>
 
+
+        <!-- ==================== TAB 6: CONSOLA ADMIN ==================== -->
+        <section id="tabAdmin" class="hidden space-y-6">
+          <div class="glass-card rounded-3xl p-6 space-y-5 border border-amber-500/30">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Solo Administrador</span>
+                <h3 class="text-lg font-bold text-white mt-2">Precios y Moneda de Bold</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Cambia los precios sin tocar código. Puedes bajar a 1000 COP para probar pagos reales.</p>
+              </div>
+              <button id="adminPresetCopTestBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-bold shrink-0">Modo Prueba ($1.000 COP)</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Moneda</label>
+                <select id="adminCurrencyInput" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm font-bold">
+                  <option value="USD">USD (Dólares)</option>
+                  <option value="COP">COP (Pesos)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Mensual</label>
+                <input id="adminMonthlyInput" type="number" min="1" value="19" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white mono text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Anual</label>
+                <input id="adminAnnualInput" type="number" min="1" value="149" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white mono text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Multa</label>
+                <input id="adminPenaltyInput" type="number" min="1" value="5" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white mono text-sm font-bold" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+              <button id="adminSavePricingBtn" type="button" class="px-5 py-2.5 rounded-xl btn-propshield text-slate-950 font-extrabold text-xs">Guardar Precios</button>
+              <button id="adminPresetUsdProdBtn" type="button" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-bold">Restaurar ($19 / $149 / $5 USD)</button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-bold text-white">Usuarios Registrados</h3>
+                <p class="text-xs text-slate-400">Activa meses, vence pruebas o quita multas con un clic.</p>
+              </div>
+              <button id="adminRefreshUsersBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200">Actualizar Lista</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-white/10 text-[11px] uppercase text-slate-400">
+                    <th class="py-2 pr-3">Usuario / Correo</th>
+                    <th class="py-2 pr-3">Plan</th>
+                    <th class="py-2 pr-3">Vence</th>
+                    <th class="py-2 pr-3">Multa</th>
+                    <th class="py-2">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="adminUsersBody" class="divide-y divide-white/5 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -723,6 +795,7 @@
       let currentAuthSession = null;
       let currentProfileAccount = null;
       let subscriptionActive = true;
+      let isAdminAccount = false;
 
       const EMOTION_TAGS = ['Según el plan', 'FOMO', 'Venganza', 'Sobreapalancado', 'Impaciencia'];
       const PROP_TEMPLATES = [
@@ -801,7 +874,7 @@
 
       function switchTab(tab) {
         state.activeTab = tab;
-        const map = { terminal: 'tabTerminal', funding: 'tabFunding', journal: 'tabJournal', plans: 'tabPlans', broker: 'tabBroker' };
+        const map = { terminal: 'tabTerminal', funding: 'tabFunding', journal: 'tabJournal', plans: 'tabPlans', broker: 'tabBroker', admin: 'tabAdmin' };
         Object.entries(map).forEach(([k, id]) => {
           document.getElementById(id).classList.toggle('hidden', k !== tab);
         });
@@ -1455,6 +1528,12 @@
           }
           currentProfileAccount = data.account;
           subscriptionActive = data.subscriptionActive !== false;
+          isAdminAccount = Boolean(data.isAdmin);
+          const navAdm = document.getElementById('navAdminBtn');
+          const navAdmMob = document.getElementById('navAdminBtnMob');
+          if (navAdm) navAdm.classList.toggle('hidden', !isAdminAccount);
+          if (navAdmMob) navAdmMob.classList.toggle('hidden', !isAdminAccount);
+          if (isAdminAccount && typeof loadAdminUsers === 'function') loadAdminUsers();
           if (!URL_USER_OVERRIDE) LIVE_ACCOUNT_ID = data.account.id;
           updateAuthUI();
           await pollBackendDashboard();
@@ -1602,6 +1681,127 @@
         authModal.classList.add('hidden');
         showToast('Sesión cerrada.', 'info');
       });
+
+
+      async function loadDynamicPricing() {
+        try {
+          const resp = await fetch(`${LIVE_API_URL}/api/pricing`);
+          const data = await resp.json();
+          if (!data || !data.pricing) return;
+          const p = data.pricing;
+          const cur = p.currency || 'USD';
+          const mEl = document.getElementById('planMonthlyPriceText');
+          const mcEl = document.getElementById('planMonthlyCurText');
+          const aEl = document.getElementById('planAnnualPriceText');
+          const acEl = document.getElementById('planAnnualCurText');
+          if (mEl) mEl.textContent = `$${Number(p.monthlyPrice).toLocaleString('es-CO')}`;
+          if (mcEl) mcEl.textContent = `${cur} / mes`;
+          if (aEl) aEl.textContent = `$${Number(p.annualPrice).toLocaleString('es-CO')}`;
+          if (acEl) acEl.textContent = `${cur} / año`;
+
+          const admCur = document.getElementById('adminCurrencyInput');
+          const admM = document.getElementById('adminMonthlyInput');
+          const admA = document.getElementById('adminAnnualInput');
+          const admP = document.getElementById('adminPenaltyInput');
+          if (admCur) admCur.value = cur;
+          if (admM) admM.value = p.monthlyPrice;
+          if (admA) admA.value = p.annualPrice;
+          if (admP) admP.value = p.penaltyPrice;
+        } catch (e) {}
+      }
+
+      async function saveAdminPricing(cfg) {
+        if (!currentAuthSession || !currentAuthSession.access_token) return;
+        try {
+          const resp = await fetch(`${LIVE_API_URL}/api/admin/pricing`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${currentAuthSession.access_token}`,
+            },
+            body: JSON.stringify(cfg),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            showToast(data.error || 'No se pudieron guardar los precios.', 'error');
+            return;
+          }
+          await loadDynamicPricing();
+          showToast('Precios actualizados en vivo.', 'success');
+        } catch (e) {
+          showToast('Error guardando precios: ' + e.message, 'error');
+        }
+      }
+
+      const admSaveBtn = document.getElementById('adminSavePricingBtn');
+      if (admSaveBtn) {
+        admSaveBtn.addEventListener('click', () => {
+          saveAdminPricing({
+            currency: document.getElementById('adminCurrencyInput').value,
+            monthlyPrice: Number(document.getElementById('adminMonthlyInput').value),
+            annualPrice: Number(document.getElementById('adminAnnualInput').value),
+            penaltyPrice: Number(document.getElementById('adminPenaltyInput').value),
+          });
+        });
+      }
+      const admTestCopBtn = document.getElementById('adminPresetCopTestBtn');
+      if (admTestCopBtn) {
+        admTestCopBtn.addEventListener('click', () => saveAdminPricing({ currency: 'COP', monthlyPrice: 1000, annualPrice: 2000, penaltyPrice: 1000 }));
+      }
+      const admProdUsdBtn = document.getElementById('adminPresetUsdProdBtn');
+      if (admProdUsdBtn) {
+        admProdUsdBtn.addEventListener('click', () => saveAdminPricing({ currency: 'USD', monthlyPrice: 19, annualPrice: 149, penaltyPrice: 5 }));
+      }
+
+      async function loadAdminUsers() {
+        if (!isAdminAccount || !currentAuthSession || !currentAuthSession.access_token) return;
+        try {
+          const resp = await fetch(`${LIVE_API_URL}/api/admin/users`, {
+            headers: { Authorization: `Bearer ${currentAuthSession.access_token}` },
+          });
+          const data = await resp.json();
+          const tbody = document.getElementById('adminUsersBody');
+          if (!tbody || !data.users) return;
+          tbody.innerHTML = data.users.map((u) => {
+            const expStr = u.expires_at ? new Date(u.expires_at).toLocaleDateString('es-CO') : 'Sin fecha';
+            return `
+              <tr>
+                <td class="py-2.5 pr-3"><div class="font-semibold text-white">${u.display_name || 'Trader'}</div><div class="text-[11px] text-slate-400">${u.email || u.id}</div></td>
+                <td class="py-2.5 pr-3 uppercase font-bold text-emerald-300">${u.plan || 'trial'}</td>
+                <td class="py-2.5 pr-3 text-slate-300">${expStr}</td>
+                <td class="py-2.5 pr-3 ${u.penalty_due ? 'text-rose-400 font-bold' : 'text-slate-400'}">${u.penalty_due ? 'Sí ($5)' : 'No'}</td>
+                <td class="py-2.5 flex flex-wrap gap-1.5">
+                  <button type="button" onclick="window.adminManageUser('${u.id}', 'add_30d')" class="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-semibold">+30d</button>
+                  <button type="button" onclick="window.adminManageUser('${u.id}', 'clear_penalty')" class="px-2 py-1 rounded-lg bg-blue-500/20 text-blue-300 font-semibold">Quitar Multa</button>
+                  <button type="button" onclick="window.adminManageUser('${u.id}', 'expire')" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-semibold">Vencer</button>
+                </td>
+              </tr>`;
+          }).join('');
+        } catch (e) {}
+      }
+
+      window.adminManageUser = async function (targetAccountId, action) {
+        if (!currentAuthSession || !currentAuthSession.access_token) return;
+        try {
+          const resp = await fetch(`${LIVE_API_URL}/api/admin/manage-user`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${currentAuthSession.access_token}`,
+            },
+            body: JSON.stringify({ targetAccountId, action }),
+          });
+          if (resp.ok) {
+            showToast('Usuario actualizado.', 'success');
+            loadAdminUsers();
+          }
+        } catch (e) {}
+      };
+
+      const admRefBtn = document.getElementById('adminRefreshUsersBtn');
+      if (admRefBtn) admRefBtn.addEventListener('click', loadAdminUsers);
+
+      loadDynamicPricing();
 
       function renderAll() {
         renderAccountsCarousel();
