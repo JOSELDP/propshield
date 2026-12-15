@@ -1694,9 +1694,11 @@
             </div>`;
         } else {
           carousel.innerHTML = state.accounts.map((a) => {
-            const selected = acc && a.name === acc.name;
-            const cfg = getAccountPropConfig(a.name, a.balance);
-            const { firm, plan, size } = resolvePropSelection(cfg.firmId, cfg.planId, cfg.sizeId);
+            const selected = acc && a.id === acc.id;
+            const live = state.liveAccountStates[a.name] || {};
+            const bal = live.balance !== undefined && live.balance !== null ? Number(live.balance) : 0;
+            const dayPnl = Number(live.realized ?? live.realizedPnl ?? 0) + Number(live.unrealized ?? live.unrealizedPnl ?? 0);
+            const hasSaved = Boolean(state.propProfiles[a.name] && typeof state.propProfiles[a.name] === 'object' && state.propProfiles[a.name].firmId);
             const isLocked = state.lockedAccounts.includes(a.name);
             const isProt = state.protectedAccounts.includes(a.name);
             const badge = isLocked
@@ -1704,36 +1706,55 @@
               : isProt
                 ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Protegida</span>'
                 : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-300">Disponible</span>';
-            const phaseTag = cfg.phase === 'funded'
-              ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">Fondeada</span>'
-              : '<span class="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 text-[10px] font-bold">Evaluación</span>';
-            return `
-              <button type="button" data-facc="${a.name}" class="f-acc-card min-w-[260px] shrink-0 glass-tile rounded-2xl p-4 text-left transition-all border ${selected ? 'border-emerald-400/70 bg-emerald-500/10' : 'border-white/10 hover:border-white/25'}">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-bold text-white truncate">${a.name}</span>
-                  ${badge}
-                </div>
+
+            let firmMetaHtml = `
+              <div class="mt-1.5">
+                <span class="px-2 py-0.5 rounded bg-white/5 text-slate-400 text-[10px] font-semibold">Sin fondeadora asignada</span>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-1">Toca para configurar regla y fase</p>`;
+            if (hasSaved) {
+              const cfgSaved = getAccountPropConfig(a.name, bal);
+              const { firm, plan, size } = resolvePropSelection(cfgSaved.firmId, cfgSaved.planId, cfgSaved.sizeId);
+              const phaseTag = cfgSaved.phase === 'funded'
+                ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">Fondeada</span>'
+                : '<span class="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 text-[10px] font-bold">Evaluación</span>';
+              firmMetaHtml = `
                 <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
                   ${phaseTag}
                   <span class="text-[11px] text-slate-300 font-semibold truncate">${firm.name} · ${size.label}</span>
                 </div>
-                <p class="text-[10px] text-slate-400 mt-0.5 truncate">${plan.name} · ${cfg.ddType}</p>
+                <p class="text-[10px] text-slate-400 mt-0.5 truncate">${plan.name} · ${cfgSaved.ddType}</p>`;
+            }
+
+            return `
+              <button type="button" data-acc-id="${a.id}" class="f-acc-card min-w-[260px] shrink-0 glass-tile rounded-2xl p-4 text-left transition-all border ${selected ? 'border-emerald-400/70 bg-emerald-500/10' : 'border-white/10 hover:border-white/25'}">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-white truncate">${a.name}</span>
+                  ${badge}
+                </div>
+                ${firmMetaHtml}
                 <div class="mt-2.5 flex items-baseline justify-between">
-                  <span class="text-base font-extrabold text-white mono">${fmtMoney(a.balance, false)}</span>
-                  <span class="text-xs font-bold mono ${(a.realized + a.unrealized) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(a.realized + a.unrealized)} hoy</span>
+                  <span class="text-base font-extrabold text-white mono">$${bal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  <span class="text-xs font-bold mono ${dayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(dayPnl)} hoy</span>
                 </div>
               </button>`;
           }).join('');
 
           carousel.querySelectorAll('.f-acc-card').forEach((btn) => {
             btn.addEventListener('click', () => {
-              state.selectedAccount = btn.dataset.facc;
+              state.activeAccountId = btn.dataset.accId;
+              const lEl = document.getElementById('fundLockLossInput');
+              const tEl = document.getElementById('fundLockTargetInput');
+              if (lEl) delete lEl.dataset.edited;
+              if (tEl) delete tEl.dataset.edited;
               renderAll();
             });
           });
         }
 
-        const cfg = getAccountPropConfig(accKey, acc ? acc.balance : 50000);
+        const activeLive = acc ? (state.liveAccountStates[acc.name] || {}) : {};
+        const activeBal = activeLive.balance !== undefined && activeLive.balance !== null ? Number(activeLive.balance) : 50000;
+        const cfg = getAccountPropConfig(accKey, activeBal);
         const { firm, plan, size } = resolvePropSelection(cfg.firmId, cfg.planId, cfg.sizeId);
         const phase = cfg.phase === 'funded' ? 'funded' : 'eval';
         const spec = size[phase] || size.eval;
@@ -1770,7 +1791,7 @@
 
         const accTrades = acc ? state.trades.filter((t) => t.accountName === acc.name) : [];
         const histPnl = accTrades.reduce((s, t) => s + Number(t.pnl || 0), 0);
-        const liveTodayPnl = acc ? (Number(acc.realized || 0) + Number(acc.unrealized || 0)) : 0;
+        const liveTodayPnl = acc ? (Number(activeLive.realized ?? activeLive.realizedPnl ?? 0) + Number(activeLive.unrealized ?? activeLive.unrealizedPnl ?? 0)) : 0;
         const totalPnl = histPnl !== 0 ? histPnl : liveTodayPnl;
 
         const targetVal = Math.max(100, Number(cfg.target || 2000));
@@ -1838,7 +1859,7 @@
       function applyCatalogUpdate(firmId, planId, sizeId, phaseOverride) {
         const acc = getActiveAccount();
         const accKey = acc ? acc.name : 'default';
-        const cur = getAccountPropConfig(accKey, acc ? acc.balance : 50000);
+        const cur = getAccountPropConfig(accKey, acc && state.liveAccountStates[acc.name] && state.liveAccountStates[acc.name].balance !== undefined ? Number(state.liveAccountStates[acc.name].balance) : 50000);
         const nextPhase = phaseOverride || cur.phase || 'eval';
         const { firm, plan, size } = resolvePropSelection(firmId, planId, sizeId);
         const spec = size[nextPhase] || size.eval;
@@ -1863,22 +1884,22 @@
       const phaseFundedBtn = document.getElementById('phaseFundedBtn');
       if (phaseEvalBtn) phaseEvalBtn.addEventListener('click', () => {
         const acc = getActiveAccount();
-        const cur = getAccountPropConfig(acc ? acc.name : 'default', acc ? acc.balance : 50000);
+        const cur = getAccountPropConfig(acc ? acc.name : 'default', acc && state.liveAccountStates[acc.name] && state.liveAccountStates[acc.name].balance !== undefined ? Number(state.liveAccountStates[acc.name].balance) : 50000);
         applyCatalogUpdate(cur.firmId, cur.planId, cur.sizeId, 'eval');
       });
       if (phaseFundedBtn) phaseFundedBtn.addEventListener('click', () => {
         const acc = getActiveAccount();
-        const cur = getAccountPropConfig(acc ? acc.name : 'default', acc ? acc.balance : 50000);
+        const cur = getAccountPropConfig(acc ? acc.name : 'default', acc && state.liveAccountStates[acc.name] && state.liveAccountStates[acc.name].balance !== undefined ? Number(state.liveAccountStates[acc.name].balance) : 50000);
         applyCatalogUpdate(cur.firmId, cur.planId, cur.sizeId, 'funded');
       });
 
       if (firmSelEl) {
         firmSelEl.addEventListener('change', (e) => {
           const acc = getActiveAccount();
-          const cur = getAccountPropConfig(acc ? acc.name : 'default', acc ? acc.balance : 50000);
+          const cur = getAccountPropConfig(acc ? acc.name : 'default', acc && state.liveAccountStates[acc.name] && state.liveAccountStates[acc.name].balance !== undefined ? Number(state.liveAccountStates[acc.name].balance) : 50000);
           const firm = PROP_CATALOG.find((f) => f.id === e.target.value) || PROP_CATALOG[0];
           const plan = firm.plans[0];
-          const sizeId = inferClosestSizeId(plan, acc ? acc.balance : 50000);
+          const sizeId = inferClosestSizeId(plan, acc && state.liveAccountStates[acc.name] && state.liveAccountStates[acc.name].balance !== undefined ? Number(state.liveAccountStates[acc.name].balance) : 50000);
           applyCatalogUpdate(firm.id, plan.id, sizeId, cur.phase);
         });
       }
@@ -1886,10 +1907,10 @@
       if (planSelEl) {
         planSelEl.addEventListener('change', (e) => {
           const acc = getActiveAccount();
-          const cur = getAccountPropConfig(acc ? acc.name : 'default', acc ? acc.balance : 50000);
+          const cur = getAccountPropConfig(acc ? acc.name : 'default', acc && state.liveAccountStates[acc.name] && state.liveAccountStates[acc.name].balance !== undefined ? Number(state.liveAccountStates[acc.name].balance) : 50000);
           const firm = PROP_CATALOG.find((f) => f.id === cur.firmId) || PROP_CATALOG[0];
           const plan = firm.plans.find((p) => p.id === e.target.value) || firm.plans[0];
-          const sizeId = plan.sizes.some((s) => s.id === cur.sizeId) ? cur.sizeId : inferClosestSizeId(plan, acc ? acc.balance : 50000);
+          const sizeId = plan.sizes.some((s) => s.id === cur.sizeId) ? cur.sizeId : inferClosestSizeId(plan, acc && state.liveAccountStates[acc.name] && state.liveAccountStates[acc.name].balance !== undefined ? Number(state.liveAccountStates[acc.name].balance) : 50000);
           applyCatalogUpdate(firm.id, plan.id, sizeId, cur.phase);
         });
       }
@@ -1897,7 +1918,7 @@
       if (sizeSelEl) {
         sizeSelEl.addEventListener('change', (e) => {
           const acc = getActiveAccount();
-          const cur = getAccountPropConfig(acc ? acc.name : 'default', acc ? acc.balance : 50000);
+          const cur = getAccountPropConfig(acc ? acc.name : 'default', acc && state.liveAccountStates[acc.name] && state.liveAccountStates[acc.name].balance !== undefined ? Number(state.liveAccountStates[acc.name].balance) : 50000);
           applyCatalogUpdate(cur.firmId, cur.planId, e.target.value, cur.phase);
         });
       }
@@ -1908,7 +1929,7 @@
         el.addEventListener('change', () => {
           const acc = getActiveAccount();
           const accKey = acc ? acc.name : 'default';
-          const cur = getAccountPropConfig(accKey, acc ? acc.balance : 50000);
+          const cur = getAccountPropConfig(accKey, acc && state.liveAccountStates[acc.name] && state.liveAccountStates[acc.name].balance !== undefined ? Number(state.liveAccountStates[acc.name].balance) : 50000);
           cur.ddType = document.getElementById('fundingDdTypeSelect').value;
           cur.target = Math.max(0, Number(document.getElementById('fundingTargetInput').value || 0));
           cur.drawdown = Math.max(100, Number(document.getElementById('fundingDdInput').value || 2000));
