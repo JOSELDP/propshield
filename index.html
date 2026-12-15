@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PropShield — Control de Riesgo NinjaTrader 8</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-obsidian: #050811;
+      --bg-card: rgba(12, 18, 32, 0.78);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --emerald: #10b981;
+      --royal: #3b82f6;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.10), transparent 36%),
+        radial-gradient(circle at 88% 15%, rgba(59, 130, 246, 0.12), transparent 38%);
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.75);
+    }
+    .glass-tile {
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .nav-pill-active {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(59, 130, 246, 0.08));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #ffffff;
+      box-shadow: inset 3px 0 0 #10b981;
+    }
+    .btn-propshield {
+      background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+      transition: all 0.2s ease;
+    }
+    .btn-propshield:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Auth / Profile Modal -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl w-full max-w-lg p-6 relative border border-emerald-500/25">
+      <button id="closeAuthModalBtn" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center text-sm">✕</button>
+
+      <!-- Logged Out View -->
+      <div id="authLoggedOutView" class="space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/25 to-blue-500/25 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-white">Cuenta PropShield</h3>
+            <p class="text-xs text-slate-400">Inicia sesión o regístrate para obtener tu token automático</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/40 border border-white/10">
+          <button id="authModeLoginBtn" type="button" class="py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition-all">Iniciar Sesión</button>
+          <button id="authModeRegisterBtn" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all">Crear Cuenta</button>
+        </div>
+
+        <div id="authErrorBox" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs"></div>
+
+        <form id="authForm" class="space-y-3">
+          <div id="authNameRow" class="hidden">
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Nombre completo</label>
+            <input id="authNameInput" type="text" placeholder="Ej. Carlos Mendoza" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:border-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Correo electrónico</label>
+            <input id="authEmailInput" type="email" required placeholder="tu@correo.com" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:border-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Contraseña (mín. 6 caracteres)</label>
+            <input id="authPassInput" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:border-emerald-500 outline-none" />
+          </div>
+          <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl btn-propshield text-slate-950 font-bold text-sm">Iniciar Sesión</button>
+        </form>
+      </div>
+
+      <!-- Logged In Profile View -->
+      <div id="authLoggedInView" class="hidden space-y-4">
+        <div class="flex items-center gap-3.5">
+          <div id="profileModalAvatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-blue-600 flex items-center justify-center text-white font-extrabold text-lg shadow-lg">PS</div>
+          <div class="min-w-0 flex-1">
+            <h3 id="profileHeaderName" class="text-lg font-bold text-white truncate">Trader</h3>
+            <p id="profileEmailText" class="text-xs text-slate-400 truncate">correo@ejemplo.com</p>
+            <span id="profilePlanBadge" class="inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Plan Activo</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="glass-tile rounded-2xl p-3">
+            <p class="text-[11px] text-slate-400">Trades Registrados</p>
+            <p id="profileStatTrades" class="text-lg font-bold text-white mt-0.5">0</p>
+          </div>
+          <div class="glass-tile rounded-2xl p-3">
+            <p class="text-[11px] text-slate-400">Cuentas Protegidas</p>
+            <p id="profileStatProtected" class="text-lg font-bold text-emerald-400 mt-0.5">0</p>
+          </div>
+          <div class="glass-tile rounded-2xl p-3">
+            <p class="text-[11px] text-slate-400">Candado Diario</p>
+            <p id="profileStatLock" class="text-sm font-bold text-cyan-300 mt-1">Listo</p>
+          </div>
+          <div class="glass-tile rounded-2xl p-3">
+            <p class="text-[11px] text-slate-400">Multas Pendientes</p>
+            <p id="profileStatPenalty" class="text-lg font-bold text-emerald-400 mt-0.5">$0 USD</p>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">Nombre para Mostrar</label>
+          <div class="flex gap-2">
+            <input id="profileNameInput" type="text" class="flex-1 px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs focus:border-emerald-500 outline-none" />
+            <button id="saveProfileNameBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Guardar</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">Token de Sincronización NinjaTrader 8</label>
+          <div class="flex gap-2">
+            <input id="profileTokenInput" type="text" readonly class="flex-1 px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-emerald-300 mono text-xs" />
+            <button id="copyProfileTokenBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium">Copiar</button>
+            <button id="regenTokenBtn" type="button" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs">Regenerar</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-white/10">
+          <button id="logoutBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold">Cerrar Sesión</button>
+          <button id="closeProfileDoneBtn" type="button" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold">Listo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Sidebar Desktop -->
+    <aside class="hidden lg:flex lg:w-64 lg:flex-col lg:justify-between border-r border-white/10 bg-[#04070f]/90 backdrop-blur-xl p-4">
+      <div class="space-y-6">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 px-2 pt-1">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/25 to-blue-600/25 border border-emerald-400/40 flex items-center justify-center shadow-lg shadow-emerald-500/10">
+            <svg class="w-6 h-6 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4" stroke="#3b82f6"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight text-white">PropShield</h1>
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-emerald-400/90">Risk Management</p>
+          </div>
+        </div>
+
+        <!-- Nav -->
+        <nav class="space-y-1.5" id="desktopNav">
+          <button data-tab="terminal" class="nav-btn nav-pill-active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-emerald-400">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>
+            </span>
+            <span>Terminal</span>
+          </button>
+          <button data-tab="funding" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-all">
+            <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-blue-400">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10h10M7 14h6"/></svg>
+            </span>
+            <span>Pruebas de Fondeo</span>
+          </button>
+          <button data-tab="journal" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-all">
+            <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-cyan-400">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </span>
+            <span>Bitácora</span>
+          </button>
+          <button data-tab="plans" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-all">
+            <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-emerald-400">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            </span>
+            <span>Planes y Suscripción</span>
+          </button>
+          <button data-tab="broker" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-all">
+            <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-blue-400">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2v6M12 16v6M4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M2 12h6M16 12h6"/></svg>
+            </span>
+            <span>Broker NT8</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Profile Card Bottom -->
+      <div class="space-y-2.5">
+        <button id="openAuthBtn" type="button" class="w-full glass-tile hover:border-emerald-500/40 rounded-2xl p-3 flex items-center gap-3 text-left transition-all">
+          <div id="sidebarAvatar" class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-blue-600 flex items-center justify-center text-white font-bold text-xs shrink-0">PS</div>
+          <div class="min-w-0 flex-1">
+            <p id="sidebarUserName" class="text-xs font-bold text-white truncate">Iniciar Sesión</p>
+            <p id="sidebarUserSub" class="text-[11px] text-slate-400 truncate">Registro / Mi Perfil</p>
+          </div>
+          <span class="text-slate-500 text-xs">⚙</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Mobile Header -->
+      <header class="lg:hidden flex items-center justify-between px-4 py-3 border-b border-white/10 bg-[#04070f]/95 sticky top-0 z-30">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500/25 to-blue-600/25 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <span class="font-bold text-sm text-white">PropShield</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="mobileRefreshBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-300">↻</button>
+          <button id="openAuthBtnMobile" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">Mi Cuenta</button>
+        </div>
+      </header>
+
+      <!-- Mobile Bottom/Top Tabs -->
+      <div class="lg:hidden flex gap-1.5 px-3 py-2 overflow-x-auto no-scrollbar border-b border-white/10 bg-[#04070f]/80">
+        <button data-tab="terminal" class="nav-btn-mob px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 whitespace-nowrap">Terminal</button>
+        <button data-tab="funding" class="nav-btn-mob px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 whitespace-nowrap">Pruebas de Fondeo</button>
+        <button data-tab="journal" class="nav-btn-mob px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 whitespace-nowrap">Bitácora</button>
+        <button data-tab="plans" class="nav-btn-mob px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 whitespace-nowrap">Planes</button>
+        <button data-tab="broker" class="nav-btn-mob px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 whitespace-nowrap">Broker NT8</button>
+      </div>
+
+      <!-- Desktop Elegant Header Bar -->
+      <header class="hidden lg:flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#050811]/70 backdrop-blur-md">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h2 id="pageHeaderTitle" class="text-lg font-bold text-white tracking-tight">Terminal de Control · NinjaTrader 8</h2>
+          <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] font-bold text-slate-300 mono">NT8</span>
+          <div class="flex items-center gap-2 ml-2">
+            <span id="hdrConnBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-800/80 border border-white/10 text-slate-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Sin sesión
+            </span>
+            <span id="hdrSessionNy" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 border border-white/10 text-slate-300">
+              Sesión NY · --:--
+            </span>
+            <span id="hdrLicenseBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-blue-500/15 border border-blue-500/30 text-blue-300">
+              Modo Demo
+            </span>
+          </div>
+        </div>
+        <button id="headerRefreshBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 transition-colors">
+          <span>↻</span><span>Actualizar</span>
+        </button>
+      </header>
+
+      <!-- Penalty Alert Banner (Shown only when penalty_due is true) -->
+      <div id="globalPenaltyBanner" class="hidden mx-4 lg:mx-6 mt-4 p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p class="text-sm font-bold text-rose-200">Multa Pendiente de Reactivación ($5 USD)</p>
+          <p id="globalPenaltyText" class="text-xs text-rose-300/90 mt-0.5">Se detectó operación después de un bloqueo por pérdida máxima.</p>
+        </div>
+        <button id="goToPenaltyPayBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0">Ir a Reactivar</button>
+      </div>
+
+      <main class="flex-1 p-4 lg:p-6 space-y-6 max-w-7xl w-full mx-auto">
+
+        <!-- ==================== TAB 1: TERMINAL ==================== -->
+        <section id="tabTerminal" class="space-y-6">
+          <!-- Accounts Carousel -->
+          <div class="relative flex items-center gap-2">
+            <button id="accCarouselPrev" type="button" class="w-9 h-9 rounded-xl glass-tile hover:border-emerald-500/40 text-slate-300 hover:text-white flex items-center justify-center shrink-0">‹</button>
+            <div id="accountsCarouselTrack" class="flex-1 flex gap-4 overflow-x-auto no-scrollbar scroll-smooth py-1"></div>
+            <button id="accCarouselNext" type="button" class="w-9 h-9 rounded-xl glass-tile hover:border-emerald-500/40 text-slate-300 hover:text-white flex items-center justify-center shrink-0">›</button>
+          </div>
+
+          <!-- 2 Main Cards: Rules (2x2 Editable) + Live Protection -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left: Reglas de Riesgo Diario (4 editable cards + live bars) -->
+            <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-base font-bold text-white">Reglas de Riesgo Diario</h3>
+                  <p id="rulesTargetAccLabel" class="text-xs text-slate-400 mt-0.5">Configura tus límites antes de proteger la cuenta</p>
+                </div>
+                <span id="rulesLockBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-white/10">Editable</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <!-- 1. Pérdida Máxima Diaria (con medidor semicircular) -->
+                <div class="glass-tile rounded-2xl p-4 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-300">1. Pérdida Máxima ($)</span>
+                    <span id="lossPctLabel" class="text-[11px] font-bold mono text-emerald-300">0% usado</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+                      <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                        <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5.5"/>
+                        <circle id="lossGaugeArc" cx="28" cy="28" r="22" fill="none" stroke="#10b981" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
+                      </svg>
+                      <span id="lossCircleText" class="absolute text-[11px] font-extrabold mono text-white">0%</span>
+                    </div>
+                    <div class="relative flex-1">
+                      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">$</span>
+                      <input id="dailyLimitInput" type="number" min="50" step="25" value="500" class="rule-input w-full pl-7 pr-2.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white mono text-sm font-bold focus:border-emerald-500 outline-none" />
+                    </div>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-black/60 overflow-hidden">
+                    <div id="lossBarFill" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all" style="width: 0%"></div>
+                  </div>
+                  <p id="lossSubLabel" class="text-[11px] text-slate-400">Actual hoy: $0.00</p>
+                </div>
+
+                <!-- 2. Meta Diaria (con medidor semicircular) -->
+                <div class="glass-tile rounded-2xl p-4 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-300">2. Meta Diaria ($)</span>
+                    <span id="targetPctLabel" class="text-[11px] font-bold mono text-emerald-300">0%</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+                      <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                        <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5.5"/>
+                        <circle id="targetGaugeArc" cx="28" cy="28" r="22" fill="none" stroke="#10b981" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
+                      </svg>
+                      <span id="targetCircleText" class="absolute text-[11px] font-extrabold mono text-white">0%</span>
+                    </div>
+                    <div class="relative flex-1">
+                      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">$</span>
+                      <input id="dailyTargetInput" type="number" min="50" step="25" value="600" class="rule-input w-full pl-7 pr-2.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white mono text-sm font-bold focus:border-emerald-500 outline-none" />
+                    </div>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-black/60 overflow-hidden">
+                    <div id="targetBarFill" class="h-full bg-gradient-to-r from-emerald-500 to-blue-500 transition-all" style="width: 0%"></div>
+                  </div>
+                  <p id="targetSubLabel" class="text-[11px] text-slate-400">Faltan: $600.00</p>
+                </div>
+
+                <!-- 3. Profit Lock -->
+                <div class="glass-tile rounded-2xl p-4 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-300">3. Profit Lock ($)</span>
+                    <span id="profitLockStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">En espera</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <span class="block text-[10px] text-slate-400 mb-0.5">Activar en +$</span>
+                      <input id="profitLockTriggerInput" type="number" min="0" step="25" value="300" class="rule-input w-full px-2.5 py-1.5 rounded-xl bg-black/50 border border-white/10 text-white mono text-xs font-bold focus:border-emerald-500 outline-none" />
+                    </div>
+                    <div>
+                      <span class="block text-[10px] text-slate-400 mb-0.5">Asegurar +$</span>
+                      <input id="profitLockFloorInput" type="number" min="0" step="25" value="150" class="rule-input w-full px-2.5 py-1.5 rounded-xl bg-black/50 border border-white/10 text-white mono text-xs font-bold focus:border-emerald-500 outline-none" />
+                    </div>
+                  </div>
+                  <p id="profitLockSubLabel" class="text-[11px] text-slate-400">Piso asegurado al superar trigger</p>
+                </div>
+
+                <!-- 4. Máx. Trades Permitidos (con pasos visuales) -->
+                <div class="glass-tile rounded-2xl p-4 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-300">4. Máx. Trades Día</span>
+                    <span id="tradesCountBadge" class="text-[11px] font-bold mono text-blue-300">0 / 4</span>
+                  </div>
+                  <input id="maxTradesInput" type="number" min="1" max="100" value="4" class="rule-input w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white mono text-sm font-bold focus:border-emerald-500 outline-none" />
+                  <div id="tradesDotsRow" class="flex items-center gap-1.5 pt-0.5"></div>
+                  <p id="tradesSubLabel" class="text-[11px] text-slate-400">4 operaciones restantes hoy</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Protección en Tiempo Real -->
+            <div class="lg:col-span-5 glass-card rounded-3xl p-5 flex flex-col justify-between space-y-4">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="text-base font-bold text-white">Protección en Tiempo Real</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Freno de mano directo en NinjaTrader 8</p>
+                  </div>
+                  <span id="livePulsePill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-white/10">
+                    <span class="w-2 h-2 rounded-full bg-slate-400"></span> EN ESPERA
+                  </span>
+                </div>
+
+                <!-- Live Status Banner + Curve -->
+                <div id="protectionStateBox" class="glass-tile rounded-2xl p-4 border border-white/10 space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <p id="protectionStateTitle" class="text-sm font-bold text-white">Sin protección activa</p>
+                      <p id="protectionStateDesc" class="text-xs text-slate-400 mt-0.5">Selecciona tu cuenta arriba, ajusta los límites y presiona Proteger Cuentas.</p>
+                    </div>
+                  </div>
+                  <svg class="w-full h-14" viewBox="0 0 320 56" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="psCurveGrad" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#10b981"/>
+                        <stop offset="100%" stop-color="#3b82f6"/>
+                      </linearGradient>
+                    </defs>
+                    <line x1="0" y1="28" x2="320" y2="28" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4"/>
+                    <path id="protectionLiveCurve" d="M 0 36 Q 55 42, 105 28 T 215 24 T 320 14" fill="none" stroke="url(#psCurveGrad)" stroke-width="2.5" stroke-linecap="round"/>
+                  </svg>
+                </div>
+
+                <!-- 2x2 Telemetry -->
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="glass-tile rounded-2xl p-3">
+                    <p class="text-[11px] text-slate-400">Candado Diario</p>
+                    <p id="telDailyLock" class="text-xs font-bold text-emerald-400 mt-1">Sin infracciones</p>
+                  </div>
+                  <div class="glass-tile rounded-2xl p-3">
+                    <p class="text-[11px] text-slate-400">Auto-Cierre NT8</p>
+                    <p id="telAutoClose" class="text-xs font-bold text-blue-300 mt-1">Listo</p>
+                  </div>
+                  <div class="glass-tile rounded-2xl p-3">
+                    <p class="text-[11px] text-slate-400">P&L Flotante Hoy</p>
+                    <p id="telDayPnl" class="text-sm font-bold text-white mono mt-0.5">$0.00</p>
+                  </div>
+                  <div class="glass-tile rounded-2xl p-3">
+                    <p class="text-[11px] text-slate-400">Cuentas Protegidas</p>
+                    <p id="telProtectedCount" class="text-sm font-bold text-emerald-300 mono mt-0.5">0</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2">
+                <button id="protectAccountsBtn" type="button" class="w-full py-3.5 rounded-2xl btn-propshield text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+                  <span>🛡️</span><span>Proteger Cuentas</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: PRUEBAS DE FONDEO ==================== -->
+        <section id="tabFunding" class="hidden space-y-6">
+          <div class="glass-card rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3 class="text-base font-bold text-white">Plantillas de Pruebas de Fondeo</h3>
+                <p class="text-xs text-slate-400">Elige una firma para aplicar sus reglas a la cuenta activa (<span id="fundingActiveAccName" class="text-emerald-300 font-semibold">Ninguna</span>)</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="tplCarouselPrev" type="button" class="w-8 h-8 rounded-xl glass-tile hover:border-emerald-500/40 text-white flex items-center justify-center">‹</button>
+                <button id="tplCarouselNext" type="button" class="w-8 h-8 rounded-xl glass-tile hover:border-emerald-500/40 text-white flex items-center justify-center">›</button>
+              </div>
+            </div>
+
+            <div id="propTemplateCarousel" class="flex gap-4 overflow-x-auto no-scrollbar scroll-smooth py-1"></div>
+          </div>
+
+          <!-- Independent Funding Risk Manager -->
+          <div class="glass-card rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <h3 class="text-base font-bold text-white">Gestor de Riesgo de Fondeo</h3>
+                <p class="text-xs text-slate-400">Seguimiento independiente de drawdown, meta de pase y consistencia</p>
+              </div>
+              <label class="inline-flex items-center gap-2.5 cursor-pointer glass-tile px-3.5 py-2 rounded-xl">
+                <input id="survivalModeToggle" type="checkbox" class="accent-emerald-500 w-4 h-4" />
+                <span class="text-xs font-semibold text-white">Modo Supervivencia (-50% riesgo)</span>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="glass-tile rounded-2xl p-4 space-y-2.5">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-semibold text-slate-300">Progreso Meta de Pase</span>
+                  <span id="fundTargetPct" class="text-xs font-bold text-emerald-400 mono">0%</span>
+                </div>
+                <p id="fundTargetAmount" class="text-xl font-extrabold text-white mono">$0 / $3,000</p>
+                <div class="h-2 rounded-full bg-black/60 overflow-hidden">
+                  <div id="fundTargetBar" class="h-full bg-gradient-to-r from-emerald-500 to-blue-500 transition-all" style="width: 0%"></div>
+                </div>
+                <p id="fundTargetSub" class="text-[11px] text-slate-400">Faltan $3,000 para pasar la evaluación</p>
+              </div>
+
+              <div class="glass-tile rounded-2xl p-4 space-y-2.5">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-semibold text-slate-300">Drawdown Restante</span>
+                  <span id="fundDdType" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300">Intraday Trailing</span>
+                </div>
+                <p id="fundDdAmount" class="text-xl font-extrabold text-white mono">$2,500 / $2,500</p>
+                <div class="h-2 rounded-full bg-black/60 overflow-hidden">
+                  <div id="fundDdBar" class="h-full bg-emerald-500 transition-all" style="width: 100%"></div>
+                </div>
+                <p id="fundDdSub" class="text-[11px] text-slate-400">Colchón disponible sin tocar piso</p>
+              </div>
+
+              <div class="glass-tile rounded-2xl p-4 space-y-2.5">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-semibold text-slate-300">Regla de Consistencia</span>
+                  <span id="fundConsLimitBadge" class="text-[11px] font-semibold text-slate-400">Máx 30% / día</span>
+                </div>
+                <p id="fundConsValue" class="text-xl font-extrabold text-white mono">0.0%</p>
+                <p id="fundConsSub" class="text-[11px] text-slate-400">Mejor día vs ganancia total acumulada</p>
+              </div>
+
+              <div class="glass-tile rounded-2xl p-4 space-y-2.5">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-semibold text-slate-300">Riesgo Diario Recomendado</span>
+                  <span id="fundSurvivalBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Normal</span>
+                </div>
+                <p id="fundRecRisk" class="text-xl font-extrabold text-emerald-400 mono">$500 / día</p>
+                <p class="text-[11px] text-slate-400">Calculado para aguantar al menos 5 días negativos seguidos</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: BITÁCORA ==================== -->
+        <section id="tabJournal" class="hidden space-y-6">
+          <!-- Account Filter Pills (Global + Individual) -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <span class="text-xs font-semibold text-slate-400 shrink-0 mr-1">Cuenta:</span>
+            <div id="journalAccountFilterBar" class="flex items-center gap-2"></div>
+          </div>
+
+          <!-- 4 KPIs -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="glass-card rounded-2xl p-4">
+              <p class="text-xs text-slate-400">Win Rate</p>
+              <p id="kpiWinRate" class="text-2xl font-extrabold text-emerald-400 mono mt-1">0%</p>
+            </div>
+            <div class="glass-card rounded-2xl p-4">
+              <p class="text-xs text-slate-400">Profit Factor</p>
+              <p id="kpiProfitFactor" class="text-2xl font-extrabold text-blue-400 mono mt-1">0.00</p>
+            </div>
+            <div class="glass-card rounded-2xl p-4">
+              <p class="text-xs text-slate-400">P&L Neto</p>
+              <p id="kpiNetPnl" class="text-2xl font-extrabold text-white mono mt-1">$0.00</p>
+            </div>
+            <div class="glass-card rounded-2xl p-4">
+              <p class="text-xs text-slate-400">Disciplina</p>
+              <p id="kpiDiscipline" class="text-2xl font-extrabold text-emerald-300 mono mt-1">100%</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Monthly Calendar -->
+            <div class="lg:col-span-5 glass-card rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Calendario Mensual de P&L</h3>
+                <div class="flex items-center gap-2">
+                  <button id="calPrevBtn" type="button" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-white">‹</button>
+                  <span id="calMonthLabel" class="text-xs font-semibold text-slate-200 min-w-[110px] text-center">Diciembre 2026</span>
+                  <button id="calNextBtn" type="button" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-white">›</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold text-slate-500">
+                <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+              </div>
+              <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+            </div>
+
+            <!-- Trades Table -->
+            <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between gap-3 flex-wrap">
+                <h3 class="text-sm font-bold text-white">Trades Sincronizados · NinjaTrader 8</h3>
+                <input id="journalSearchInput" type="text" placeholder="Buscar instrumento o cuenta..." class="px-3 py-1.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:border-emerald-500 outline-none" />
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-white/10 text-[11px] text-slate-400">
+                      <th class="py-2 pr-3">Fecha / Hora</th>
+                      <th class="py-2 pr-3">Cuenta</th>
+                      <th class="py-2 pr-3">Inst.</th>
+                      <th class="py-2 pr-3">Lado</th>
+                      <th class="py-2 pr-3">P&L</th>
+                      <th class="py-2">Emoción</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tradesTableBody" class="divide-y divide-white/5 text-xs"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: PLANES Y SUSCRIPCIÓN ==================== -->
+        <section id="tabPlans" class="hidden space-y-6">
+          <div class="glass-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-emerald-500/25">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Estado de tu Licencia</p>
+              <h3 id="plansStatusTitle" class="text-lg font-bold text-white mt-0.5">Prueba de 1 hora · Inicia sesión para activar</h3>
+              <p id="plansStatusSub" class="text-xs text-slate-400 mt-0.5">Tienes 1 hora para verificar la conexión en vivo con tu NinjaTrader 8.</p>
+            </div>
+            <span id="plansTimerBadge" class="px-4 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold mono text-sm shrink-0">--:--</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="glass-card rounded-3xl p-6 flex flex-col justify-between space-y-5">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-lg font-bold text-white">Plan Mensual Pro</h4>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-slate-300">Flexible</span>
+                </div>
+                <p class="text-3xl font-extrabold text-white">$19 <span class="text-sm font-normal text-slate-400">USD / mes</span></p>
+                <ul class="space-y-2 text-xs text-slate-300">
+                  <li>✓ Protección en tiempo real para NinjaTrader 8</li>
+                  <li>✓ Reglas diarias + Profit Lock + Anti-movimiento de Stop</li>
+                  <li>✓ Candado diario + Gestor de Pruebas de Fondeo</li>
+                  <li>✓ Bitácora automática global y por cuenta</li>
+                </ul>
+              </div>
+              <div class="space-y-2">
+                <button type="button" onclick="window.handleSubscribeClick('monthly')" class="w-full py-3 rounded-2xl btn-propshield text-slate-950 font-extrabold text-sm">Suscribirme Mensual</button>
+                <p class="text-[11px] text-center text-slate-400">Tarjeta Internacional (USD) · Nequi · PSE · Bancolombia</p>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6 flex flex-col justify-between space-y-5 border border-emerald-500/40">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-lg font-bold text-white">Plan Anual Pro</h4>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Ahorra 35%</span>
+                </div>
+                <p class="text-3xl font-extrabold text-white">$149 <span class="text-sm font-normal text-slate-400">USD / año</span></p>
+                <ul class="space-y-2 text-xs text-slate-300">
+                  <li>✓ Todo lo incluido en el Plan Mensual Pro</li>
+                  <li>✓ Equivale a $12.40 USD/mes (ahorras $79 al año)</li>
+                  <li>✓ Cuentas simultáneas ilimitadas en tu NinjaTrader 8</li>
+                  <li>✓ Soporte prioritario y actualizaciones incluidas</li>
+                </ul>
+              </div>
+              <div class="space-y-2">
+                <button type="button" onclick="window.handleSubscribeClick('annual')" class="w-full py-3 rounded-2xl btn-propshield text-slate-950 font-extrabold text-sm">Suscribirme Anual</button>
+                <p class="text-[11px] text-center text-slate-400">Tarjeta Internacional (USD) · Nequi · PSE · Bancolombia</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Penalty Card -->
+          <div class="glass-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h4 class="text-sm font-bold text-white">Reactivación por Multa ($5 USD)</h4>
+              <p id="plansPenaltyDesc" class="text-xs text-slate-400 mt-0.5">Estado actual: Sin infracciones ($0 USD). Solo aplica si operas tras desactivar el Add-On después de un bloqueo por riesgo.</p>
+            </div>
+            <button id="payPenaltyBtn" type="button" class="px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-xs font-bold shrink-0">Sin Multas</button>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: BROKER NT8 ==================== -->
+        <section id="tabBroker" class="hidden space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="glass-card rounded-3xl p-6 space-y-5 border border-emerald-500/30">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">100% NinjaTrader 8</span>
+                  <h3 class="text-lg font-bold text-white mt-2">NinjaTrader 8 Desktop</h3>
+                  <p class="text-xs text-slate-400 mt-0.5">Cubre Apex, Lucid, FundedNext, Bulenox y cuentas personales sin pagar APIs.</p>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1.5">Token de Sincronización</label>
+                <div class="flex gap-2">
+                  <input id="ntTokenInput" type="text" readonly value="Inicia sesión para ver tu token" class="flex-1 px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-emerald-300 mono text-xs" />
+                  <button id="copyTokenBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">Copiar</button>
+                </div>
+              </div>
+
+              <div class="space-y-2.5 pt-2 border-t border-white/10">
+                <p class="text-xs font-bold text-white">Guía rápida en 3 pasos</p>
+                <p class="text-xs text-slate-400">1. Importa el Add-On en <span class="text-slate-200">Tools → Import → NinjaScript Add-On</span>.</p>
+                <p class="text-xs text-slate-400">2. En el Control Center abre <span class="text-slate-200">New → TradeGuard Token</span> y pega tu token.</p>
+                <p class="text-xs text-slate-400">3. Recarga la Terminal para ver tus cuentas reales (ocultamos cuentas basura automáticamente).</p>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6 space-y-4">
+              <h3 class="text-lg font-bold text-white">Estado de Licencia y Seguridad</h3>
+              <div class="glass-tile rounded-2xl p-4 space-y-1">
+                <p class="text-[11px] text-slate-400">Licencia Actual</p>
+                <p id="brokerSubStatus" class="text-sm font-bold text-white">Inicia sesión para consultar tu estado</p>
+              </div>
+              <div class="glass-tile rounded-2xl p-4 space-y-1">
+                <p class="text-[11px] text-slate-400">Candado Diario</p>
+                <p id="brokerLockStatus" class="text-sm font-bold text-emerald-400">Activo · Sin infracciones</p>
+              </div>
+              <div id="brokerPenaltyBox" class="glass-tile rounded-2xl p-4 space-y-1">
+                <p class="text-[11px] text-slate-400">Multa por Evasión</p>
+                <p id="brokerPenaltyAmount" class="text-lg font-extrabold text-emerald-400">$0 USD</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const LIVE_API_URL = 'https://tradeguard-api-tgd2.onrender.com';
+      const SUPABASE_URL = 'https://kpfpjycjemtqcupqbyob.supabase.co';
+      const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtwZnBqeWNqZW10cWN1cHFieW9iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MDE4MDgsImV4cCI6MjExMjI3NzgwOH0.wbz7nY6j8QyEltwj2u6_yUelmUXGrpvzp3feMoSJ2Tg';
+      const sbClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+      const URL_USER_OVERRIDE = (() => {
+        try {
+          const p = new URLSearchParams(window.location.search);
+          return (p.get('user') || p.get('cuenta') || '').trim();
+        } catch (e) { return ''; }
+      })();
+
+      let LIVE_ACCOUNT_ID = URL_USER_OVERRIDE || '';
+      let currentAuthSession = null;
+      let currentProfileAccount = null;
+      let subscriptionActive = true;
+
+      const EMOTION_TAGS = ['Según el plan', 'FOMO', 'Venganza', 'Sobreapalancado', 'Impaciencia'];
+      const PROP_TEMPLATES = [
+        { id: 'apex50', name: 'Apex 50K', firm: 'Apex Trader Funding', target: 3000, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 30, dailyLimit: 500, dailyTarget: 600 },
+        { id: 'lucid50', name: 'Lucid 50K', firm: 'Lucid Trading', target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, dailyLimit: 500, dailyTarget: 750 },
+        { id: 'funded50', name: 'FundedNext 50K', firm: 'FundedNext Futures', target: 3000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 40, dailyLimit: 600, dailyTarget: 750 },
+        { id: 'bulenox50', name: 'Bulenox 50K', firm: 'Bulenox', target: 3000, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 40, dailyLimit: 500, dailyTarget: 600 },
+        { id: 'personal', name: 'Cuenta Personal', firm: 'Capital Propio', target: 5000, drawdown: 2500, ddType: 'Personalizado', consistency: 100, dailyLimit: 400, dailyTarget: 600 },
+      ];
+
+      function isVisibleNtAccount(name) {
+        if (!name) return false;
+        const low = String(name).trim().toLowerCase();
+        if (low === 'sim101') return true;
+        const hidden = ['playback', 'backtest', 'demo', 'simulation'];
+        return !hidden.some((h) => low === h || low.startsWith(h + '101') || low.startsWith(h + ' '));
+      }
+
+      const nowNy = new Date();
+      const TODAY_KEY = nowNy.toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+
+      const state = {
+        activeTab: 'terminal',
+        accounts: [],
+        activeAccountId: '',
+        journalFilterAccount: 'ALL',
+        protectedAccounts: [],
+        lockedAccounts: [],
+        lockReasons: {},
+        liveAccountStates: {},
+        liveRulesMap: {},
+        trades: [],
+        emotionOverrides: (() => { try { return JSON.parse(localStorage.getItem('ps_emotions') || '{}'); } catch (e) { return {}; } })(),
+        propProfiles: (() => { try { return JSON.parse(localStorage.getItem('ps_prop_profiles') || '{}'); } catch (e) { return {}; } })(),
+        survivalMode: false,
+        calYear: nowNy.getFullYear(),
+        calMonth: nowNy.getMonth(),
+      };
+
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const colors = type === 'error'
+          ? 'bg-rose-950/90 border-rose-500/50 text-rose-100'
+          : type === 'success'
+            ? 'bg-emerald-950/90 border-emerald-500/50 text-emerald-100'
+            : 'bg-slate-900/95 border-blue-500/40 text-slate-100';
+        const el = document.createElement('div');
+        el.className = `px-4 py-3 rounded-2xl border text-xs font-medium shadow-xl backdrop-blur-md transition-all ${colors}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => el.remove(), 4200);
+      }
+
+      function fmtMoney(n) {
+        const val = Number(n || 0);
+        const sign = val > 0 ? '+' : val < 0 ? '-' : '';
+        return `${sign}$${Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+
+      function updateNyClock() {
+        const t = new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false });
+        const el = document.getElementById('hdrSessionNy');
+        if (el) el.textContent = `Sesión NY · ${t}`;
+      }
+      updateNyClock();
+      setInterval(updateNyClock, 15000);
+
+      // Navigation
+      const TAB_TITLES = {
+        terminal: 'Terminal de Control · NinjaTrader 8',
+        funding: 'Pruebas de Fondeo · NinjaTrader 8',
+        journal: 'Bitácora de Trading · NinjaTrader 8',
+        plans: 'Planes y Suscripción · PropShield',
+        broker: 'Conexión Broker · NinjaTrader 8',
+      };
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const map = { terminal: 'tabTerminal', funding: 'tabFunding', journal: 'tabJournal', plans: 'tabPlans', broker: 'tabBroker' };
+        Object.entries(map).forEach(([k, id]) => {
+          document.getElementById(id).classList.toggle('hidden', k !== tab);
+        });
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tab;
+          btn.classList.toggle('nav-pill-active', active);
+          btn.classList.toggle('text-slate-400', !active);
+        });
+        document.querySelectorAll('.nav-btn-mob').forEach((btn) => {
+          const active = btn.dataset.tab === tab;
+          btn.className = active
+            ? 'nav-btn-mob px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 whitespace-nowrap'
+            : 'nav-btn-mob px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 whitespace-nowrap';
+        });
+        document.getElementById('pageHeaderTitle').textContent = TAB_TITLES[tab] || 'PropShield';
+        renderAll();
+      }
+
+      document.querySelectorAll('.nav-btn, .nav-btn-mob').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('goToPenaltyPayBtn').addEventListener('click', () => switchTab('plans'));
+
+      // Carousel Scroll Controls
+      document.getElementById('accCarouselPrev').addEventListener('click', () => {
+        document.getElementById('accountsCarouselTrack').scrollBy({ left: -280, behavior: 'smooth' });
+      });
+      document.getElementById('accCarouselNext').addEventListener('click', () => {
+        document.getElementById('accountsCarouselTrack').scrollBy({ left: 280, behavior: 'smooth' });
+      });
+      document.getElementById('tplCarouselPrev').addEventListener('click', () => {
+        document.getElementById('propTemplateCarousel').scrollBy({ left: -280, behavior: 'smooth' });
+      });
+      document.getElementById('tplCarouselNext').addEventListener('click', () => {
+        document.getElementById('propTemplateCarousel').scrollBy({ left: 280, behavior: 'smooth' });
+      });
+
+      function getActiveAccount() {
+        return state.accounts.find((a) => a.id === state.activeAccountId) || state.accounts[0] || null;
+      }
+
+      function renderAccountsCarousel() {
+        const track = document.getElementById('accountsCarouselTrack');
+        if (!state.accounts.length) {
+          track.innerHTML = `
+            <div class="min-w-[280px] flex-1 glass-card rounded-2xl p-4 flex items-center justify-between">
+              <div>
+                <p class="text-sm font-bold text-white">${LIVE_ACCOUNT_ID ? 'Esperando cuentas de NinjaTrader 8...' : 'Inicia sesión para conectar tus cuentas'}</p>
+                <p class="text-xs text-slate-400 mt-0.5">${LIVE_ACCOUNT_ID ? 'Abre NinjaTrader 8 con tu token configurado.' : 'Usa Mi Cuenta abajo a la izquierda para obtener tu token.'}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/5 text-slate-400">Sin conexión</span>
+            </div>`;
+          return;
+        }
+
+        track.innerHTML = state.accounts.map((acc) => {
+          const isSelected = acc.id === state.activeAccountId;
+          const live = state.liveAccountStates[acc.name] || {};
+          const hasLiveBal = live.balance !== undefined && live.balance !== null;
+          const bal = hasLiveBal ? Number(live.balance) : 0;
+          const pnl = Number(live.realized ?? live.realizedPnl ?? 0) + Number(live.unrealized ?? live.unrealizedPnl ?? 0);
+          const pct = bal > 0 ? (pnl / bal) * 100 : 0;
+          const isLocked = state.lockedAccounts.includes(acc.name);
+          const isProtected = state.protectedAccounts.includes(acc.name);
+
+          const borderCls = isSelected
+            ? 'border-emerald-400/70 bg-emerald-500/[0.06] shadow-lg shadow-emerald-500/10'
+            : 'border-white/10 hover:border-white/25';
+          const statusBadge = isLocked
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">Bloqueada</span>'
+            : isProtected
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Protegida</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">Disponible</span>';
+
+          const strokeColor = pnl >= 0 ? '#10b981' : '#f43f5e';
+          const sparkPath = pnl >= 0 ? 'M2 18 Q18 16 28 11 T58 4' : 'M2 6 Q18 8 28 13 T58 19';
+
+          return `
+            <button type="button" data-acc-id="${acc.id}" class="acc-card min-w-[250px] max-w-[275px] shrink-0 glass-card rounded-2xl p-4 text-left transition-all border ${borderCls}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500/20 to-blue-500/20 border border-white/10 flex items-center justify-center text-[11px] font-bold text-emerald-300 shrink-0">${acc.name.slice(0, 2).toUpperCase()}</span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold text-white truncate">${acc.name}</p>
+                    <p class="text-[10px] text-slate-400">${acc.name === 'Sim101' ? 'Simulación NT8' : 'NinjaTrader 8'}</p>
+                  </div>
+                </div>
+                ${statusBadge}
+              </div>
+              <div class="flex items-end justify-between gap-2 mt-3">
+                <p class="text-xl font-extrabold text-white mono">$${bal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                <svg class="w-14 h-6 shrink-0" viewBox="0 0 60 22"><path d="${sparkPath}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round"/></svg>
+              </div>
+              <div class="flex items-center justify-between mt-2 pt-2 border-t border-white/5 text-xs">
+                <span class="text-slate-400">P&L Hoy</span>
+                <span class="font-bold mono ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(pnl)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)</span>
+              </div>
+            </button>`;
+        }).join('');
+
+        track.querySelectorAll('.acc-card').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeAccountId = btn.dataset.accId;
+            renderAll();
+          });
+        });
+      }
+
+      function renderTerminalRulesAndStatus() {
+        const acc = getActiveAccount();
+        const label = document.getElementById('rulesTargetAccLabel');
+        const lockBadge = document.getElementById('rulesLockBadge');
+        const inputs = document.querySelectorAll('.rule-input');
+
+        if (!acc) {
+          label.textContent = 'Conecta una cuenta o inicia sesión para editar';
+          lockBadge.textContent = 'Sin cuenta';
+          inputs.forEach((i) => { i.disabled = false; });
+          return;
+        }
+
+        const isLocked = state.lockedAccounts.includes(acc.name);
+        const isProtected = state.protectedAccounts.includes(acc.name);
+        const live = state.liveAccountStates[acc.name] || {};
+        const dayPnl = Number(live.realized ?? live.realizedPnl ?? 0) + Number(live.unrealized ?? live.unrealizedPnl ?? 0);
+        const tradesToday = Number(live.tradesToday ?? state.trades.filter((t) => t.date === TODAY_KEY && t.accountName === acc.name).length);
+
+        const rule = state.liveRulesMap[acc.name] || null;
+        if (rule) {
+          document.getElementById('dailyLimitInput').value = rule.dailyLimit;
+          document.getElementById('dailyTargetInput').value = rule.dailyTarget;
+          document.getElementById('profitLockTriggerInput').value = rule.profitLockTrigger;
+          document.getElementById('profitLockFloorInput').value = rule.profitLockFloor;
+          document.getElementById('maxTradesInput').value = rule.maxTrades;
+        }
+
+        const dailyLimit = Number(document.getElementById('dailyLimitInput').value || 500);
+        const dailyTarget = Number(document.getElementById('dailyTargetInput').value || 600);
+        const plTrig = Number(document.getElementById('profitLockTriggerInput').value || 300);
+        const plFloor = Number(document.getElementById('profitLockFloorInput').value || 150);
+        const maxTrades = Number(document.getElementById('maxTradesInput').value || 4);
+
+        label.textContent = `Cuenta activa: ${acc.name}`;
+        const freezeInputs = isLocked || isProtected;
+        inputs.forEach((i) => { i.disabled = freezeInputs; });
+        lockBadge.textContent = isLocked ? '🔒 Bloqueada Hoy' : isProtected ? '🔒 Protegida' : 'Editable';
+        lockBadge.className = isLocked
+          ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30'
+          : isProtected
+            ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+            : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-white/10';
+
+        // Loss bar + gauge arc
+        const lossUsed = dayPnl < 0 ? Math.min(100, (Math.abs(dayPnl) / Math.max(1, dailyLimit)) * 100) : 0;
+        document.getElementById('lossPctLabel').textContent = `${lossUsed.toFixed(0)}% usado`;
+        document.getElementById('lossBarFill').style.width = `${lossUsed}%`;
+        const gaugeArc = document.getElementById('lossGaugeArc');
+        if (gaugeArc) {
+          gaugeArc.style.strokeDashoffset = (138.2 * (1 - lossUsed / 100)).toFixed(1);
+          gaugeArc.setAttribute('stroke', lossUsed >= 75 ? '#f43f5e' : lossUsed >= 40 ? '#f59e0b' : '#10b981');
+        }
+        const lossCTxt = document.getElementById('lossCircleText');
+        if (lossCTxt) lossCTxt.textContent = `${lossUsed.toFixed(0)}%`;
+        document.getElementById('lossSubLabel').textContent = `Actual hoy: ${fmtMoney(dayPnl)}`;
+
+        // Target bar + gauge arc
+        const targetPct = dayPnl > 0 ? Math.min(100, (dayPnl / Math.max(1, dailyTarget)) * 100) : 0;
+        document.getElementById('targetPctLabel').textContent = `${targetPct.toFixed(0)}%`;
+        document.getElementById('targetBarFill').style.width = `${targetPct}%`;
+        const targetGauge = document.getElementById('targetGaugeArc');
+        if (targetGauge) {
+          targetGauge.style.strokeDashoffset = (138.2 * (1 - targetPct / 100)).toFixed(1);
+          targetGauge.setAttribute('stroke', targetPct >= 100 ? '#3b82f6' : '#10b981');
+        }
+        const targetCTxt = document.getElementById('targetCircleText');
+        if (targetCTxt) targetCTxt.textContent = `${targetPct.toFixed(0)}%`;
+        document.getElementById('targetSubLabel').textContent = dayPnl >= dailyTarget ? 'Meta alcanzada' : `Faltan: $${Math.max(0, dailyTarget - dayPnl).toFixed(2)}`;
+
+        // Dynamic live P&L curve in Protección en Tiempo Real
+        const curveEl = document.getElementById('protectionLiveCurve');
+        if (curveEl) {
+          const todayAccTrades = state.trades
+            .filter((t) => t.date === TODAY_KEY && t.accountName === acc.name)
+            .slice()
+            .reverse();
+          const pts = [0];
+          let run = 0;
+          todayAccTrades.forEach((t) => { run += Number(t.pnl || 0); pts.push(run); });
+          if (pts.length === 1 || Math.abs(pts[pts.length - 1] - dayPnl) > 0.01) pts.push(dayPnl);
+          const maxAbs = Math.max(dailyLimit, dailyTarget, ...pts.map((v) => Math.abs(v)), 50);
+          const coords = pts.map((v, idx) => {
+            const x = pts.length === 1 ? 320 : (idx / (pts.length - 1)) * 320;
+            const y = 28 - (v / maxAbs) * 22;
+            return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${Math.max(4, Math.min(52, y)).toFixed(1)}`;
+          });
+          curveEl.setAttribute('d', coords.join(' '));
+          curveEl.setAttribute('stroke', dayPnl >= 0 ? '#10b981' : '#f43f5e');
+        }
+
+        // Profit Lock
+        const plArmed = dayPnl >= plTrig;
+        const plBadge = document.getElementById('profitLockStatusBadge');
+        plBadge.textContent = plArmed ? `Asegurado +$${plFloor}` : 'En espera';
+        plBadge.className = plArmed
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
+        document.getElementById('profitLockSubLabel').textContent = plArmed ? `Piso activo en +$${plFloor}` : `Se activa al llegar a +$${plTrig}`;
+
+        // Trades dots
+        document.getElementById('tradesCountBadge').textContent = `${tradesToday} / ${maxTrades}`;
+        const dotsRow = document.getElementById('tradesDotsRow');
+        if (dotsRow) {
+          const dotsCount = Math.min(12, Math.max(1, maxTrades));
+          const filledDots = Math.min(dotsCount, Math.round((tradesToday / Math.max(1, maxTrades)) * dotsCount));
+          let dotsHtml = '';
+          for (let i = 0; i < dotsCount; i++) {
+            const filled = i < filledDots;
+            dotsHtml += `<span class="h-2 flex-1 rounded-full ${filled ? 'bg-emerald-400 shadow-sm shadow-emerald-400/50' : 'bg-white/10'}"></span>`;
+          }
+          dotsRow.innerHTML = dotsHtml;
+        }
+        document.getElementById('tradesSubLabel').textContent = `${Math.max(0, maxTrades - tradesToday)} operaciones restantes`;
+
+        // Right protection box
+        const pulse = document.getElementById('livePulsePill');
+        const stTitle = document.getElementById('protectionStateTitle');
+        const stDesc = document.getElementById('protectionStateDesc');
+        if (isLocked) {
+          pulse.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span> BLOQUEADA';
+          pulse.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+          stTitle.textContent = `${acc.name} bloqueada por riesgo`;
+          stDesc.textContent = state.lockReasons[acc.name] || 'Límite diario alcanzado. NinjaTrader 8 bloqueará nuevas órdenes hasta mañana.';
+        } else if (isProtected) {
+          pulse.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> PROTEGIDA';
+          pulse.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          stTitle.textContent = `${acc.name} protegida en vivo`;
+          stDesc.textContent = 'Reglas activas en NinjaTrader 8. El candado diario impide desproteger hasta el siguiente día.';
+        } else {
+          pulse.innerHTML = '<span class="w-2 h-2 rounded-full bg-blue-400"></span> LISTA';
+          pulse.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30';
+          stTitle.textContent = `${acc.name} sin protección activa`;
+          stDesc.textContent = 'Ajusta las 4 reglas a la izquierda y presiona Proteger Cuentas.';
+        }
+
+        document.getElementById('telDayPnl').textContent = fmtMoney(dayPnl);
+        document.getElementById('telDayPnl').className = `text-sm font-bold mono mt-0.5 ${dayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('telProtectedCount').textContent = String(state.protectedAccounts.length);
+      }
+
+      function renderFundingSection() {
+        const acc = getActiveAccount();
+        const accKey = acc ? acc.name : 'default';
+        document.getElementById('fundingActiveAccName').textContent = acc ? acc.name : 'Ninguna';
+
+        const activeTplId = state.propProfiles[accKey] || 'apex50';
+        const carousel = document.getElementById('propTemplateCarousel');
+        carousel.innerHTML = PROP_TEMPLATES.map((tpl) => {
+          const selected = tpl.id === activeTplId;
+          return `
+            <button type="button" data-tpl="${tpl.id}" class="tpl-card min-w-[225px] shrink-0 glass-tile rounded-2xl p-4 text-left transition-all border ${selected ? 'border-emerald-400/70 bg-emerald-500/10' : 'border-white/10 hover:border-white/25'}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-white">${tpl.name}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${selected ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/5 text-slate-400'}">${tpl.ddType}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">${tpl.firm}</p>
+              <div class="mt-3 space-y-1 text-xs">
+                <div class="flex justify-between"><span class="text-slate-400">Meta:</span><span class="text-white font-semibold mono">$${tpl.target.toLocaleString()}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Drawdown:</span><span class="text-white font-semibold mono">$${tpl.drawdown.toLocaleString()}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Consistencia:</span><span class="text-emerald-300 font-semibold">${tpl.consistency === 100 ? 'Libre' : tpl.consistency + '%'}</span></div>
+              </div>
+            </button>`;
+        }).join('');
+
+        carousel.querySelectorAll('.tpl-card').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.propProfiles[accKey] = btn.dataset.tpl;
+            try { localStorage.setItem('ps_prop_profiles', JSON.stringify(state.propProfiles)); } catch (e) {}
+            const chosen = PROP_TEMPLATES.find((t) => t.id === btn.dataset.tpl);
+            if (chosen) showToast(`Plantilla ${chosen.name} asignada a ${acc ? acc.name : 'tu perfil'}.`, 'success');
+            renderFundingSection();
+          });
+        });
+
+        const tpl = PROP_TEMPLATES.find((t) => t.id === activeTplId) || PROP_TEMPLATES[0];
+        const accTrades = acc ? state.trades.filter((t) => t.accountName === acc.name) : [];
+        const totalPnl = accTrades.reduce((s, t) => s + Number(t.pnl || 0), 0);
+
+        const targetPct = totalPnl > 0 ? Math.min(100, (totalPnl / tpl.target) * 100) : 0;
+        document.getElementById('fundTargetPct').textContent = `${targetPct.toFixed(0)}%`;
+        document.getElementById('fundTargetAmount').textContent = `${fmtMoney(totalPnl)} / $${tpl.target.toLocaleString()}`;
+        document.getElementById('fundTargetBar').style.width = `${targetPct}%`;
+        document.getElementById('fundTargetSub').textContent = totalPnl >= tpl.target ? 'Meta de pase alcanzada' : `Faltan $${Math.max(0, tpl.target - totalPnl).toFixed(0)} para pasar`;
+
+        const ddRem = Math.max(0, tpl.drawdown + Math.min(0, totalPnl));
+        const ddPct = (ddRem / tpl.drawdown) * 100;
+        document.getElementById('fundDdType').textContent = tpl.ddType;
+        document.getElementById('fundDdAmount').textContent = `$${ddRem.toFixed(0)} / $${tpl.drawdown.toLocaleString()}`;
+        document.getElementById('fundDdBar').style.width = `${ddPct}%`;
+
+        // Consistency by day
+        const byDay = {};
+        accTrades.forEach((t) => { byDay[t.date] = (byDay[t.date] || 0) + Number(t.pnl || 0); });
+        const bestDay = Math.max(0, ...Object.values(byDay));
+        const consPct = totalPnl > 0 ? Math.min(100, (bestDay / totalPnl) * 100) : 0;
+        document.getElementById('fundConsLimitBadge').textContent = tpl.consistency === 100 ? 'Sin límite' : `Máx ${tpl.consistency}% / día`;
+        document.getElementById('fundConsValue').textContent = `${consPct.toFixed(1)}%`;
+
+        const baseRisk = Math.round(tpl.drawdown / 5);
+        const recRisk = state.survivalMode ? Math.round(baseRisk * 0.5) : baseRisk;
+        document.getElementById('fundRecRisk').textContent = `$${recRisk} / día`;
+        document.getElementById('fundSurvivalBadge').textContent = state.survivalMode ? 'Supervivencia -50%' : 'Normal';
+        document.getElementById('fundSurvivalBadge').className = state.survivalMode
+          ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300'
+          : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
+      }
+
+      document.getElementById('survivalModeToggle').addEventListener('change', (e) => {
+        state.survivalMode = e.target.checked;
+        renderFundingSection();
+      });
+
+      function renderJournalSection() {
+        // Account Filter Bar
+        const uniqueAccNames = Array.from(new Set([
+          ...state.accounts.map((a) => a.name),
+          ...state.trades.map((t) => t.accountName).filter(isVisibleNtAccount),
+        ]));
+
+        const filterBar = document.getElementById('journalAccountFilterBar');
+        const pills = [{ id: 'ALL', label: 'Todas las Cuentas (Global)' }, ...uniqueAccNames.map((n) => ({ id: n, label: n }))];
+        filterBar.innerHTML = pills.map((p) => {
+          const active = state.journalFilterAccount === p.id;
+          return `<button type="button" data-jacc="${p.id}" class="j-acc-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${active ? 'btn-propshield text-slate-950 font-bold' : 'glass-tile text-slate-300 hover:text-white'}">${p.label}</button>`;
+        }).join('');
+
+        filterBar.querySelectorAll('.j-acc-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.journalFilterAccount = btn.dataset.jacc;
+            renderJournalSection();
+          });
+        });
+
+        const searchQ = (document.getElementById('journalSearchInput').value || '').trim().toLowerCase();
+        const filtered = state.trades.filter((t) => {
+          if (state.journalFilterAccount !== 'ALL' && t.accountName !== state.journalFilterAccount) return false;
+          if (searchQ && !(`${t.instrument} ${t.accountName} ${t.emotion}`.toLowerCase().includes(searchQ))) return false;
+          return true;
+        });
+
+        const total = filtered.length;
+        const wins = filtered.filter((t) => t.pnl > 0);
+        const losses = filtered.filter((t) => t.pnl < 0);
+        const grossWin = wins.reduce((s, t) => s + t.pnl, 0);
+        const grossLoss = Math.abs(losses.reduce((s, t) => s + t.pnl, 0));
+        const net = filtered.reduce((s, t) => s + t.pnl, 0);
+        const winRate = total ? (wins.length / total) * 100 : 0;
+        const pf = grossLoss > 0 ? (grossWin / grossLoss) : (grossWin > 0 ? 9.99 : 0);
+        const disc = total ? (filtered.filter((t) => (state.emotionOverrides[t.id] || t.emotion) === 'Según el plan').length / total) * 100 : 100;
+
+        document.getElementById('kpiWinRate').textContent = `${winRate.toFixed(0)}%`;
+        document.getElementById('kpiProfitFactor').textContent = pf.toFixed(2);
+        document.getElementById('kpiNetPnl').textContent = fmtMoney(net);
+        document.getElementById('kpiNetPnl').className = `text-2xl font-extrabold mono mt-1 ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('kpiDiscipline').textContent = `${disc.toFixed(0)}%`;
+
+        // Calendar
+        const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+        document.getElementById('calMonthLabel').textContent = `${monthNames[state.calMonth]} ${state.calYear}`;
+
+        const dayTotals = {};
+        filtered.forEach((t) => { dayTotals[t.date] = (dayTotals[t.date] || 0) + Number(t.pnl || 0); });
+
+        const firstDay = new Date(state.calYear, state.calMonth, 1);
+        const startOffset = (firstDay.getDay() + 6) % 7;
+        const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+
+        let calHtml = '';
+        for (let i = 0; i < startOffset; i++) calHtml += '<div class="h-14 rounded-xl bg-white/[0.01]"></div>';
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const val = dayTotals[key];
+          const cls = val > 0
+            ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+            : val < 0
+              ? 'bg-rose-500/15 border-rose-500/35 text-rose-300'
+              : 'bg-white/[0.03] border-white/5 text-slate-400';
+          calHtml += `
+            <div class="h-14 rounded-xl border p-1.5 flex flex-col justify-between ${cls}">
+              <span class="text-[10px] font-bold">${d}</span>
+              ${val !== undefined ? `<span class="text-[10px] font-bold mono truncate">${val >= 0 ? '+' : '-'}$${Math.abs(val).toFixed(0)}</span>` : ''}
+            </div>`;
+        }
+        document.getElementById('calendarGrid').innerHTML = calHtml;
+
+        // Table
+        const tbody = document.getElementById('tradesTableBody');
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">No hay operaciones registradas todavía para esta vista.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = filtered.slice(0, 50).map((t) => {
+          const emo = state.emotionOverrides[t.id] || t.emotion || 'Según el plan';
+          return `
+            <tr>
+              <td class="py-2.5 pr-3 text-slate-300 mono">${t.date} ${t.time}</td>
+              <td class="py-2.5 pr-3 font-semibold text-white">${t.accountName}</td>
+              <td class="py-2.5 pr-3 text-slate-300">${t.instrument}</td>
+              <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${t.side === 'LONG' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">${t.side}</span></td>
+              <td class="py-2.5 pr-3 font-bold mono ${t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(t.pnl)}</td>
+              <td class="py-2.5">
+                <select data-tid="${t.id}" class="emo-select bg-black/50 border border-white/10 rounded-lg px-2 py-1 text-[11px] text-slate-200">
+                  ${EMOTION_TAGS.map((tag) => `<option value="${tag}" ${emo === tag ? 'selected' : ''}>${tag}</option>`).join('')}
+                </select>
+              </td>
+            </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('.emo-select').forEach((sel) => {
+          sel.addEventListener('change', () => {
+            state.emotionOverrides[sel.dataset.tid] = sel.value;
+            try { localStorage.setItem('ps_emotions', JSON.stringify(state.emotionOverrides)); } catch (e) {}
+            renderJournalSection();
+          });
+        });
+      }
+
+      document.getElementById('journalSearchInput').addEventListener('input', renderJournalSection);
+      document.getElementById('calPrevBtn').addEventListener('click', () => {
+        state.calMonth--;
+        if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+        renderJournalSection();
+      });
+      document.getElementById('calNextBtn').addEventListener('click', () => {
+        state.calMonth++;
+        if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+        renderJournalSection();
+      });
+
+      window.handleSubscribeClick = async function (planType) {
+        if (!supabaseSession || !supabaseSession.access_token) {
+          showToast('Inicia sesión primero para continuar con el pago.', 'info');
+          openAuthModal();
+          return;
+        }
+        try {
+          showToast('Generando link seguro de pago en Bold...', 'info');
+          const resp = await fetch(`${API_BASE}/api/payments/bold/create-link`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${supabaseSession.access_token}`,
+            },
+            body: JSON.stringify({ planType, currency: 'USD' }),
+          });
+          const rawText = await resp.text();
+          let data = {};
+          try { data = JSON.parse(rawText); } catch (e) {}
+          if (!resp.ok || !data.url) {
+            const msg = resp.status === 404
+              ? 'Falta subir server_v6.txt a server.js en GitHub para activar Bold.'
+              : (data.error || `Error ${resp.status} generando el link en Bold.`);
+            showToast(msg, 'error');
+            alert(msg);
+            return;
+          }
+          if (data.paymentLinkId) {
+            localStorage.setItem('ps_pending_bold_link', data.paymentLinkId);
+          }
+          window.location.href = data.url;
+        } catch (err) {
+          showToast('Error conectando con la pasarela Bold: ' + err.message, 'error');
+        }
+      };
+
+      const payPenBtnEl = document.getElementById('payPenaltyBtn');
+      if (payPenBtnEl) {
+        payPenBtnEl.addEventListener('click', () => {
+          if (currentProfileAccount && currentProfileAccount.penalty_due) {
+            window.handleSubscribeClick('penalty');
+          } else {
+            showToast('No tienes multas pendientes.', 'info');
+          }
+        });
+      }
+
+      async function verifyPendingBoldPayment() {
+        const pendingLink = localStorage.getItem('ps_pending_bold_link');
+        const urlParams = new URLSearchParams(window.location.search);
+        if (!pendingLink && !urlParams.get('bold_ref')) return;
+        if (pendingLink) {
+          try {
+            const resp = await fetch(`${API_BASE}/api/payments/bold/verify/${encodeURIComponent(pendingLink)}`);
+            const data = await resp.json();
+            if (data && data.status === 'PAID') {
+              localStorage.removeItem('ps_pending_bold_link');
+              showToast('¡Pago confirmado en Bold! Tu cuenta PropShield ha sido actualizada.', 'success');
+              if (typeof fetchMyProfile === 'function') await fetchMyProfile();
+            }
+          } catch (e) {}
+        }
+      }
+      setTimeout(verifyPendingBoldPayment, 1200);
+
+      function updateAuthUI() {
+        const avatarEl = document.getElementById('sidebarAvatar');
+        const nameEl = document.getElementById('sidebarUserName');
+        const subEl = document.getElementById('sidebarUserSub');
+        const mobBtn = document.getElementById('openAuthBtnMobile');
+        const ntInp = document.getElementById('ntTokenInput');
+        const hdrLic = document.getElementById('hdrLicenseBadge');
+
+        if (currentProfileAccount) {
+          const disp = currentProfileAccount.display_name || currentProfileAccount.email || 'Trader';
+          const initials = disp.split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase() || 'PS';
+          avatarEl.textContent = initials;
+          nameEl.textContent = disp;
+          subEl.textContent = subscriptionActive ? 'Licencia Activa · Perfil' : 'Licencia Vencida';
+          if (mobBtn) mobBtn.textContent = initials;
+
+          document.getElementById('authLoggedOutView').classList.add('hidden');
+          document.getElementById('authLoggedInView').classList.remove('hidden');
+          document.getElementById('profileModalAvatar').textContent = initials;
+          document.getElementById('profileHeaderName').textContent = disp;
+          document.getElementById('profileEmailText').textContent = currentProfileAccount.email || '';
+          document.getElementById('profileNameInput').value = disp;
+          document.getElementById('profileTokenInput').value = currentProfileAccount.sync_token || '';
+          document.getElementById('profileStatTrades').textContent = String(state.trades.length);
+          document.getElementById('profileStatProtected').textContent = String(state.protectedAccounts.length);
+          document.getElementById('profileStatLock').textContent = state.lockedAccounts.length ? 'Bloqueo Activo' : 'Sin infracciones';
+          document.getElementById('profileStatPenalty').textContent = currentProfileAccount.penalty_due ? '$5 USD' : '$0 USD';
+
+          if (ntInp && !URL_USER_OVERRIDE) ntInp.value = currentProfileAccount.sync_token || '';
+
+          const expDate = currentProfileAccount.expires_at ? new Date(currentProfileAccount.expires_at) : null;
+          const minsLeft = expDate ? Math.max(0, Math.round((expDate.getTime() - Date.now()) / 60000)) : 0;
+          const isTrial = (currentProfileAccount.plan || 'trial') === 'trial';
+
+          if (hdrLic) {
+            hdrLic.textContent = subscriptionActive ? (isTrial ? `Prueba: ${minsLeft} min` : 'Plan Pro Activo') : 'Licencia Vencida';
+          }
+          document.getElementById('plansStatusTitle').textContent = subscriptionActive
+            ? (isTrial ? `Prueba de 1 hora activa (${minsLeft} min restantes)` : 'Plan Pro Activo')
+            : 'Tu periodo de prueba de 1 hora finalizó';
+          const plansSubEl = document.getElementById('plansStatusSub');
+          if (plansSubEl) {
+            if (!subscriptionActive) {
+              plansSubEl.textContent = 'Renueva tu plan mensual o anual abajo para seguir protegiendo tus cuentas.';
+            } else if (isTrial) {
+              plansSubEl.textContent = 'Tienes 1 hora para verificar la conexión en vivo con tu NinjaTrader 8.';
+            } else {
+              const expFormatted = expDate ? expDate.toLocaleDateString('es-CO', { year: 'numeric', month: 'short', day: 'numeric' }) : 'activo';
+              plansSubEl.textContent = `Licencia completa habilitada · Válida hasta el ${expFormatted}.`;
+            }
+          }
+          document.getElementById('plansTimerBadge').textContent = subscriptionActive ? (isTrial ? `${minsLeft} min` : 'ACTIVO') : 'EXPIRADO';
+
+          const expTxt = expDate ? expDate.toLocaleString('es-CO') : 'Sin límite';
+          document.getElementById('brokerSubStatus').textContent = `${(currentProfileAccount.plan || 'trial').toUpperCase()} · Vence: ${expTxt}`;
+
+          const hasPen = Boolean(currentProfileAccount.penalty_due);
+          document.getElementById('globalPenaltyBanner').classList.toggle('hidden', !hasPen);
+          document.getElementById('brokerPenaltyAmount').textContent = hasPen ? '$5 USD (Pendiente)' : '$0 USD';
+          document.getElementById('brokerPenaltyAmount').className = `text-lg font-extrabold ${hasPen ? 'text-rose-400' : 'text-emerald-400'}`;
+          const pBtn = document.getElementById('payPenaltyBtn');
+          pBtn.textContent = hasPen ? 'Pagar Multa ($5 USD)' : 'Sin Multas';
+          pBtn.className = hasPen
+            ? 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shrink-0 shadow-lg shadow-rose-900/30'
+            : 'px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-xs font-bold shrink-0';
+        } else {
+          avatarEl.textContent = URL_USER_OVERRIDE === 'acc_oscar' ? 'OF' : 'PS';
+          nameEl.textContent = URL_USER_OVERRIDE === 'acc_oscar' ? 'Oscar Fontecha' : 'Iniciar Sesión';
+          subEl.textContent = URL_USER_OVERRIDE === 'acc_oscar' ? 'Modo Invitado' : 'Registro / Mi Perfil';
+          if (mobBtn) mobBtn.textContent = 'Mi Cuenta';
+          document.getElementById('authLoggedOutView').classList.remove('hidden');
+          document.getElementById('authLoggedInView').classList.add('hidden');
+          if (ntInp) ntInp.value = LIVE_ACCOUNT_ID === 'acc_oscar' ? 'tg_nt8_oscar_token_456' : 'Inicia sesión para ver tu token';
+        }
+      }
+
+      async function pollBackendDashboard() {
+        if (!LIVE_ACCOUNT_ID) return;
+        try {
+          const res = await fetch(`${LIVE_API_URL}/api/dashboard/${LIVE_ACCOUNT_ID}`);
+          if (!res.ok) return;
+          const data = await res.json();
+
+          if (data.account) {
+            if (!URL_USER_OVERRIDE) currentProfileAccount = data.account;
+            subscriptionActive = data.subscriptionActive !== false;
+          }
+          if (data.accountStates) state.liveAccountStates = data.accountStates;
+          if (data.rulesByScope) state.liveRulesMap = data.rulesByScope;
+          if (Array.isArray(data.lockedAccounts)) state.lockedAccounts = data.lockedAccounts;
+          if (data.lockReasons) state.lockReasons = data.lockReasons;
+          if (Array.isArray(data.protectedAccounts)) state.protectedAccounts = data.protectedAccounts;
+
+          if (Array.isArray(data.ntAccounts)) {
+            const cleanNames = data.ntAccounts.filter(isVisibleNtAccount);
+            state.accounts = cleanNames.map((name) => ({ id: 'nt_' + name, name }));
+            if (state.accounts.length && !state.accounts.some((a) => a.id === state.activeAccountId)) {
+              state.activeAccountId = state.accounts[0].id;
+            }
+          }
+
+          if (Array.isArray(data.trades)) {
+            state.trades = data.trades.map((t) => ({
+              id: t.id,
+              accountName: t.reason || 'Sim101',
+              date: t.session_date,
+              time: t.trade_time,
+              instrument: t.instrument,
+              side: t.side === 'Buy' ? 'LONG' : t.side === 'Sell' ? 'SHORT' : t.side,
+              pnl: Number(t.pnl || 0),
+              emotion: t.emotion || 'Según el plan',
+            }));
+          }
+
+          const hdrConn = document.getElementById('hdrConnBadge');
+          if (hdrConn) {
+            const count = state.accounts.length;
+            hdrConn.innerHTML = count > 0
+              ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Conectado (${count})`
+              : '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Esperando NT8';
+          }
+
+          updateAuthUI();
+          renderAll();
+        } catch (e) {}
+      }
+
+      async function syncAuthenticatedUser(session, throwOnError = false) {
+        currentAuthSession = session;
+        if (!session || !session.access_token) {
+          currentProfileAccount = null;
+          LIVE_ACCOUNT_ID = URL_USER_OVERRIDE || '';
+          updateAuthUI();
+          renderAll();
+          return;
+        }
+        try {
+          const res = await fetch(`${LIVE_API_URL}/api/me`, {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data || !data.account) {
+            throw new Error((data && data.error) || `Error ${res.status} al sincronizar perfil`);
+          }
+          currentProfileAccount = data.account;
+          subscriptionActive = data.subscriptionActive !== false;
+          if (!URL_USER_OVERRIDE) LIVE_ACCOUNT_ID = data.account.id;
+          updateAuthUI();
+          await pollBackendDashboard();
+        } catch (err) {
+          console.error('Auth sync error:', err);
+          if (throwOnError) throw err;
+        }
+      }
+
+      // Protect & Reset Actions
+      document.getElementById('protectAccountsBtn').addEventListener('click', async () => {
+        if (!LIVE_ACCOUNT_ID) {
+          showToast('Inicia sesión primero para proteger tus cuentas.', 'error');
+          document.getElementById('authModal').classList.remove('hidden');
+          return;
+        }
+        const acc = getActiveAccount();
+        if (!acc) {
+          showToast('Abre NinjaTrader 8 con tu token para detectar la cuenta.', 'error');
+          return;
+        }
+        const body = {
+          accountId: LIVE_ACCOUNT_ID,
+          scope: acc.name,
+          protectedAccounts: Array.from(new Set([...state.protectedAccounts, acc.name])),
+          sessionDate: TODAY_KEY,
+          dailyLimit: Number(document.getElementById('dailyLimitInput').value || 500),
+          dailyTarget: Number(document.getElementById('dailyTargetInput').value || 600),
+          profitLockTrigger: Number(document.getElementById('profitLockTriggerInput').value || 300),
+          profitLockFloor: Number(document.getElementById('profitLockFloorInput').value || 150),
+          maxTrades: Number(document.getElementById('maxTradesInput').value || 4),
+        };
+        try {
+          const res = await fetch(`${LIVE_API_URL}/api/rules`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const data = await res.json();
+          if (!res.ok) { showToast(data.error || 'No se pudo proteger la cuenta.', 'error'); return; }
+          showToast(`Cuenta ${acc.name} protegida en vivo en NinjaTrader 8.`, 'success');
+          await pollBackendDashboard();
+        } catch (e) { showToast('Error de conexión con el servidor.', 'error'); }
+      });
+
+
+
+      document.getElementById('headerRefreshBtn').addEventListener('click', () => { pollBackendDashboard(); showToast('Datos actualizados.', 'info'); });
+      document.getElementById('mobileRefreshBtn').addEventListener('click', () => { pollBackendDashboard(); showToast('Datos actualizados.', 'info'); });
+
+      // Auth Modal Events
+      const authModal = document.getElementById('authModal');
+      const authNameRow = document.getElementById('authNameRow');
+      const authSubmitBtn = document.getElementById('authSubmitBtn');
+      const authErrorBox = document.getElementById('authErrorBox');
+      let authIsReg = false;
+
+      function setAuthMode(reg) {
+        authIsReg = reg;
+        authNameRow.classList.toggle('hidden', !reg);
+        authSubmitBtn.textContent = reg ? 'Crear Cuenta y Generar Token' : 'Iniciar Sesión';
+        document.getElementById('authModeLoginBtn').className = !reg ? 'py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950' : 'py-2 rounded-lg text-xs font-bold text-slate-300';
+        document.getElementById('authModeRegisterBtn').className = reg ? 'py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950' : 'py-2 rounded-lg text-xs font-bold text-slate-300';
+        authErrorBox.classList.add('hidden');
+      }
+
+      document.getElementById('openAuthBtn').addEventListener('click', () => authModal.classList.remove('hidden'));
+      document.getElementById('openAuthBtnMobile').addEventListener('click', () => authModal.classList.remove('hidden'));
+      document.getElementById('closeAuthModalBtn').addEventListener('click', () => authModal.classList.add('hidden'));
+      document.getElementById('closeProfileDoneBtn').addEventListener('click', () => authModal.classList.add('hidden'));
+      document.getElementById('authModeLoginBtn').addEventListener('click', () => setAuthMode(false));
+      document.getElementById('authModeRegisterBtn').addEventListener('click', () => setAuthMode(true));
+
+      document.getElementById('authForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sbClient) return;
+        authErrorBox.classList.add('hidden');
+        const email = document.getElementById('authEmailInput').value.trim();
+        const password = document.getElementById('authPassInput').value;
+        const fullName = document.getElementById('authNameInput').value.trim();
+        authSubmitBtn.disabled = true;
+        authSubmitBtn.textContent = 'Procesando...';
+        try {
+          const result = authIsReg
+            ? await sbClient.auth.signUp({ email, password, options: { data: { full_name: fullName || email.split('@')[0] } } })
+            : await sbClient.auth.signInWithPassword({ email, password });
+          if (result.error) throw result.error;
+          if (!result.data.session) throw new Error('Desactiva "Confirm email" en Supabase o revisa tu correo.');
+          await syncAuthenticatedUser(result.data.session, true);
+          showToast(authIsReg ? 'Cuenta creada y token generado.' : 'Sesión iniciada.', 'success');
+          if (!authIsReg) authModal.classList.add('hidden');
+        } catch (err) {
+          authErrorBox.textContent = err.message || 'Error de autenticación.';
+          authErrorBox.classList.remove('hidden');
+        } finally {
+          authSubmitBtn.disabled = false;
+          setAuthMode(authIsReg);
+        }
+      });
+
+      document.getElementById('saveProfileNameBtn').addEventListener('click', async () => {
+        if (!currentAuthSession) return;
+        const display_name = document.getElementById('profileNameInput').value.trim();
+        if (!display_name) return;
+        const res = await fetch(`${LIVE_API_URL}/api/me/profile`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentAuthSession.access_token}` },
+          body: JSON.stringify({ display_name }),
+        });
+        const data = await res.json();
+        if (data.account) { currentProfileAccount = data.account; updateAuthUI(); showToast('Nombre actualizado.', 'success'); }
+      });
+
+      document.getElementById('regenTokenBtn').addEventListener('click', async () => {
+        if (!currentAuthSession) return;
+        const res = await fetch(`${LIVE_API_URL}/api/me/regenerate-token`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${currentAuthSession.access_token}` },
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.error || 'No se pudo regenerar el token.', 'error'); return; }
+        if (data.account) { currentProfileAccount = data.account; updateAuthUI(); showToast('Nuevo token generado.', 'info'); }
+      });
+
+      function copyInput(id) {
+        const inp = document.getElementById(id);
+        inp.select();
+        try { navigator.clipboard.writeText(inp.value); } catch (e) { document.execCommand('copy'); }
+        showToast('Token copiado.', 'success');
+      }
+      document.getElementById('copyTokenBtn').addEventListener('click', () => copyInput('ntTokenInput'));
+      document.getElementById('copyProfileTokenBtn').addEventListener('click', () => copyInput('profileTokenInput'));
+
+      document.getElementById('logoutBtn').addEventListener('click', async () => {
+        if (sbClient) await sbClient.auth.signOut();
+        currentAuthSession = null;
+        currentProfileAccount = null;
+        LIVE_ACCOUNT_ID = URL_USER_OVERRIDE || '';
+        state.accounts = [];
+        state.trades = [];
+        state.protectedAccounts = [];
+        state.lockedAccounts = [];
+        updateAuthUI();
+        renderAll();
+        authModal.classList.add('hidden');
+        showToast('Sesión cerrada.', 'info');
+      });
+
+      function renderAll() {
+        renderAccountsCarousel();
+        renderTerminalRulesAndStatus();
+        renderFundingSection();
+        renderJournalSection();
+      }
+
+      if (sbClient && !URL_USER_OVERRIDE) {
+        sbClient.auth.getSession().then(({ data }) => {
+          if (data && data.session) syncAuthenticatedUser(data.session);
+        });
+      } else if (URL_USER_OVERRIDE) {
+        pollBackendDashboard();
+      }
+
+      setInterval(pollBackendDashboard, 4000);
+      updateAuthUI();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
