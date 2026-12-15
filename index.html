@@ -496,18 +496,26 @@
                 </button>
               </div>
 
-              <!-- Selectores vinculados a esta cuenta -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Selectores vinculados a esta cuenta (Fondeadora -> Plan -> Tamaño -> Drawdown) -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">Fondeadora y Plan (NT8 Tradovate / Rithmic)</label>
+                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">1. Fondeadora</label>
                   <select id="fundingFirmSelect" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs font-bold"></select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">Tipo de Drawdown</label>
+                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">2. Plan / Tipo</label>
+                  <select id="fundingPlanSelect" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs font-bold"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">3. Tamaño</label>
+                  <select id="fundingSizeSelect" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs font-bold"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">4. Drawdown</label>
                   <select id="fundingDdTypeSelect" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs font-bold">
-                    <option value="Intraday Trailing">Intraday Trailing (En vivo)</option>
-                    <option value="EOD Drawdown">EOD Drawdown (Fin de día)</option>
-                    <option value="Static Drawdown">Static Drawdown (Fijo)</option>
+                    <option value="Intraday Trailing">Intraday Trailing</option>
+                    <option value="EOD Drawdown">EOD Drawdown</option>
+                    <option value="Static Drawdown">Static Drawdown</option>
                   </select>
                 </div>
               </div>
@@ -881,210 +889,388 @@
       let isAdminAccount = false;
 
       const EMOTION_TAGS = ['Según el plan', 'FOMO', 'Venganza', 'Sobreapalancado', 'Impaciencia'];
-      const PROP_TEMPLATES = [
-        // --- MYFUNDEDFUTURES (MFFU) ---
+      const PROP_CATALOG = [
         {
-          id: 'mffu_rapid_intraday_50', name: 'MFFU Rapid Intraday 50K', firm: 'MyFundedFutures', conn: 'Tradovate',
-          eval: { target: 3000, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 50, note: 'Eval Rapid Intraday: 6% meta ($3,000), mín. 2 días, consistencia 50%.' },
-          funded: { target: 2100, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada Rapid: Sin consistencia, colchón $2,100 (lock +$100), split 90/10.' }
+          id: 'mffu', name: 'MyFundedFutures', conn: 'Tradovate',
+          plans: [
+            {
+              id: 'rapid_intraday', name: 'Rapid (Intraday)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'Intraday Trailing', consistency: 50, note: 'MFFU Rapid 25K: Meta $1,500, MLL $1,000 Intraday, mín. 2 días, consistencia 50%.' }, funded: { target: 1100, drawdown: 1000, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada Rapid 25K: Sin consistencia, colchón $1,100 (lock +$100), split 90/10.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 50, note: 'MFFU Rapid 50K: Meta $3,000, MLL $2,000 Intraday, mín. 2 días, consistencia 50%.' }, funded: { target: 2100, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada Rapid 50K: Sin consistencia, colchón $2,100 (lock +$100), split 90/10.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 50, note: 'MFFU Rapid 100K: Meta $6,000, MLL $3,000 Intraday, mín. 2 días, consistencia 50%.' }, funded: { target: 3100, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada Rapid 100K: Sin consistencia, colchón $3,100 (lock +$100), split 90/10.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'Intraday Trailing', consistency: 50, note: 'MFFU Rapid 150K: Meta $9,000, MLL $4,500 Intraday, mín. 2 días, consistencia 50%.' }, funded: { target: 4600, drawdown: 4500, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada Rapid 150K: Sin consistencia, colchón $4,600 (lock +$100), split 90/10.' } },
+              ]
+            },
+            {
+              id: 'rapid_eod', name: 'Rapid EOD',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 30, note: 'MFFU Rapid EOD 25K: Meta $1,500, MLL $1,000 EOD, mín. 4 días, consistencia 30%.' }, funded: { target: 1100, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Rapid EOD 25K: Sin consistencia, colchón $1,100 (lock +$100), split 90/10.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 30, note: 'MFFU Rapid EOD 50K: Meta $3,000, MLL $2,000 EOD, mín. 4 días, consistencia 30%.' }, funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Rapid EOD 50K: Sin consistencia, colchón $2,100 (lock +$100), split 90/10.' } },
+              ]
+            },
+            {
+              id: 'pro', name: 'Pro (EOD)',
+              sizes: [
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'MFFU Pro 50K: Meta $3,000, mín. 2 días, consistencia 50% (One-Day: $4,000 sin %).' }, funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 50K: Sin consistencia, colchón $2,100, retiros cada 14 días (80/20).' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 50, note: 'MFFU Pro 100K: Meta $6,000, MLL $3,000 EOD, consistencia 50%.' }, funded: { target: 3100, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 100K: Sin consistencia, colchón $3,100, split 80/20.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 50, note: 'MFFU Pro 150K: Meta $9,000, MLL $4,500 EOD, consistencia 50%.' }, funded: { target: 4600, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 150K: Sin consistencia, colchón $4,600, split 80/20.' } },
+              ]
+            },
+            {
+              id: 'builder', name: 'Builder (EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'MFFU Builder 25K: 1 día mín., SIN consistencia en evaluación.' }, funded: { target: 1100, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 50, note: 'Fondeada Builder 25K: Consistencia 50% por ciclo, colchón $1,100 (80/20).' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'MFFU Builder 50K: 1 día mín., SIN consistencia en evaluación.' }, funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'Fondeada Builder 50K: Consistencia 50% por ciclo, colchón $2,100 (80/20).' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'MFFU Builder 100K: 1 día mín., SIN consistencia en evaluación.' }, funded: { target: 3100, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 50, note: 'Fondeada Builder 100K: Consistencia 50% por ciclo, colchón $3,100 (80/20).' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 100, note: 'MFFU Builder 150K: 1 día mín., SIN consistencia en evaluación.' }, funded: { target: 4600, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 50, note: 'Fondeada Builder 150K: Consistencia 50% por ciclo, colchón $4,600 (80/20).' } },
+              ]
+            },
+            {
+              id: 'signature', name: 'Signature (Static)',
+              sizes: [
+                { id: '5k', label: '$5K', base: 5000, eval: { target: 500, drawdown: 250, ddType: 'Static Drawdown', consistency: 100, note: 'MFFU Signature 5K: Drawdown Estático $250, sin consistencia.' }, funded: { target: 100, drawdown: 250, ddType: 'Static Drawdown', consistency: 100, note: 'Fondeada Signature 5K: Sin colchón obligatorio, retiro mín. $100 (80/20).' } },
+                { id: '10k', label: '$10K', base: 10000, eval: { target: 1000, drawdown: 500, ddType: 'Static Drawdown', consistency: 100, note: 'MFFU Signature 10K: Drawdown Estático $500, sin consistencia.' }, funded: { target: 250, drawdown: 500, ddType: 'Static Drawdown', consistency: 100, note: 'Fondeada Signature 10K: Sin colchón obligatorio, retiro mín. $250 (80/20).' } },
+                { id: '20k', label: '$20K', base: 20000, eval: { target: 2000, drawdown: 1000, ddType: 'Static Drawdown', consistency: 100, note: 'MFFU Signature 20K: Drawdown Estático $1,000, sin consistencia.' }, funded: { target: 250, drawdown: 1000, ddType: 'Static Drawdown', consistency: 100, note: 'Fondeada Signature 20K: Sin colchón obligatorio, retiro mín. $250 (80/20).' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'mffu_rapid_eod_50', name: 'MFFU Rapid EOD 50K', firm: 'MyFundedFutures', conn: 'Tradovate',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 30, note: 'Eval Rapid EOD: 6% meta ($3,000), mín. 4 días, consistencia 30%.' },
-          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Rapid EOD: Sin consistencia, colchón $2,100 (lock +$100), split 90/10.' }
+          id: 'apex', name: 'Apex Trader Funding', conn: 'Rithmic · Tradovate',
+          plans: [
+            {
+              id: 'eod', name: 'EOD Trailing',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Apex 25K EOD: Meta $1,500, MLL $1,000 EOD, sin consistencia (30 días).' }, funded: { target: 1600, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 50, note: 'PA Apex 25K EOD: Consistencia 50%, Safety Net $1,100 + $500 mín. retiro (100%).' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Apex 50K EOD: Meta $3,000, MLL $2,000 EOD, sin consistencia (30 días).' }, funded: { target: 2600, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'PA Apex 50K EOD: Consistencia 50%, Safety Net $2,100 + $500, 5 días de $250+.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Apex 100K EOD: Meta $6,000, MLL $3,000 EOD, sin consistencia.' }, funded: { target: 3600, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 50, note: 'PA Apex 100K EOD: Consistencia 50%, Safety Net $3,100 + $500, 5 días de $250+.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Apex 150K EOD: Meta $9,000, MLL $4,000 EOD, sin consistencia.' }, funded: { target: 4600, drawdown: 4000, ddType: 'EOD Drawdown', consistency: 50, note: 'PA Apex 150K EOD: Consistencia 50%, Safety Net $4,100 + $500, 5 días de $350+.' } },
+              ]
+            },
+            {
+              id: 'intraday', name: 'Intraday Trailing',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 25K Intraday: Meta $1,500, MLL $1,000 en vivo, sin consistencia.' }, funded: { target: 1600, drawdown: 1000, ddType: 'Intraday Trailing', consistency: 50, note: 'PA Apex 25K Intraday: Consistencia 50%, Safety Net $1,100 + $500 mín. retiro.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 50K Intraday: Meta $3,000, MLL $2,000 (2.5K Legacy), sin consistencia.' }, funded: { target: 2600, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 50, note: 'PA Apex 50K Intraday: Consistencia 50%, Safety Net $2,100 + $500, 5 días de $200+.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 100K Intraday: Meta $6,000, MLL $3,000 en vivo, sin consistencia.' }, funded: { target: 3600, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 50, note: 'PA Apex 100K Intraday: Consistencia 50%, Safety Net $3,100 + $500, 5 días calificados.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4000, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 150K Intraday: Meta $9,000, MLL $4,000 (5K Legacy), sin consistencia.' }, funded: { target: 4600, drawdown: 4000, ddType: 'Intraday Trailing', consistency: 50, note: 'PA Apex 150K Intraday: Consistencia 50%, Safety Net $4,100 + $500, 5 días de $300+.' } },
+                { id: '250k', label: '$250K (Legacy)', base: 250000, eval: { target: 15000, drawdown: 6500, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 250K Legacy: Meta $15,000, MLL $6,500 Intraday.' }, funded: { target: 7100, drawdown: 6500, ddType: 'Intraday Trailing', consistency: 30, note: 'PA Apex 250K Legacy: Consistencia 30%, Safety Net $6,600 + $500.' } },
+                { id: '300k', label: '$300K (Legacy)', base: 300000, eval: { target: 20000, drawdown: 7500, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 300K Legacy: Meta $20,000, MLL $7,500 Intraday.' }, funded: { target: 8100, drawdown: 7500, ddType: 'Intraday Trailing', consistency: 30, note: 'PA Apex 300K Legacy: Consistencia 30%, Safety Net $7,600.' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'mffu_pro_50', name: 'MFFU Pro 50K', firm: 'MyFundedFutures', conn: 'Tradovate',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'Eval Pro 50K: 6% meta ($3,000), mín. 2 días, consistencia 50% (One-Day: sin límite).' },
-          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 50K: Sin consistencia, colchón $2,100, retiros cada 14 días (80/20).' }
+          id: 'topstep', name: 'Topstep', conn: 'Tradovate · Rithmic · TopstepX',
+          plans: [
+            {
+              id: 'combine', name: 'Trading Combine (EOD)',
+              sizes: [
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 55, note: 'Combine 50K: Meta $3,000, MLL $2,000 EOD, consistencia 55%.' }, funded: { target: 1500, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'XFA 50K: Standard (5 días $150+, sin %) o Consistency (40%, 3 días).' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 55, note: 'Combine 100K: Meta $6,000, MLL $3,000 EOD, consistencia 55%.' }, funded: { target: 3000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 40, note: 'XFA 100K: Standard (5 días $150+, sin %) o Consistency (40%, 3 días).' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 55, note: 'Combine 150K: Meta $9,000, MLL $4,500 EOD, consistencia 55%.' }, funded: { target: 4500, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 40, note: 'XFA 150K: Standard (5 días $150+, sin %) o Consistency (40%, 3 días).' } },
+              ]
+            },
+            {
+              id: 'static_labs', name: 'Static Combine (Labs)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 2000, drawdown: 1000, ddType: 'Static Drawdown', consistency: 55, note: 'Static 25K: Meta $2,000, MLL $1,000 Estático, DLL $500, consistencia 55%.' }, funded: { target: 1000, drawdown: 1000, ddType: 'Static Drawdown', consistency: 40, note: 'XFA Static 25K: MLL fijo, Consistency 40% o Standard 5 días $150+.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 4000, drawdown: 2000, ddType: 'Static Drawdown', consistency: 55, note: 'Static 50K: Meta $4,000, MLL $2,000 Estático, DLL $1,000, consistencia 55%.' }, funded: { target: 2000, drawdown: 2000, ddType: 'Static Drawdown', consistency: 40, note: 'XFA Static 50K: MLL fijo, Consistency 40% o Standard 5 días $150+.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 8000, drawdown: 4000, ddType: 'Static Drawdown', consistency: 55, note: 'Static 100K: Meta $8,000, MLL $4,000 Estático, DLL $2,000, consistencia 55%.' }, funded: { target: 4000, drawdown: 4000, ddType: 'Static Drawdown', consistency: 40, note: 'XFA Static 100K: MLL fijo, Consistency 40% o Standard 5 días $150+.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 12000, drawdown: 6000, ddType: 'Static Drawdown', consistency: 55, note: 'Static 150K: Meta $12,000, MLL $6,000 Estático, DLL $3,000, consistencia 55%.' }, funded: { target: 6000, drawdown: 6000, ddType: 'Static Drawdown', consistency: 40, note: 'XFA Static 150K: MLL fijo, Consistency 40% o Standard 5 días $150+.' } },
+              ]
+            },
+            {
+              id: 'freedom', name: 'Freedom 250K (Labs)',
+              sizes: [
+                { id: '250k', label: '$250K', base: 250000, eval: { target: 15000, drawdown: 10000, ddType: 'EOD Drawdown', consistency: 55, note: 'Freedom 250K: Meta $15,000, MLL $10,000 EOD, DLL $5,000, consistencia 55%.' }, funded: { target: 5000, drawdown: 10000, ddType: 'EOD Drawdown', consistency: 40, note: 'XFA 250K: MLL $10,000, DLL $5,000, retiros hasta $25,000.' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'mffu_pro_100', name: 'MFFU Pro 100K', firm: 'MyFundedFutures', conn: 'Tradovate',
-          eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 50, note: 'Eval Pro 100K: 6% meta ($6,000), MLL $3,000 EOD, consistencia 50%.' },
-          funded: { target: 3100, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 100K: Sin consistencia, colchón $3,100, split 80/20.' }
+          id: 'tpt', name: 'Take Profit Trader', conn: 'Tradovate · Rithmic',
+          plans: [
+            {
+              id: 'standard', name: 'Test (EOD) → PRO (Intraday)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 50, note: 'Test 25K: Meta $1,500, MLL $1,500 EOD, mín. 3 días, consistencia 50%.' }, funded: { target: 1500, drawdown: 1500, ddType: 'Intraday Trailing', consistency: 100, note: 'PRO 25K: Sin consistencia, buffer $1,500, retiros diarios (80/20).' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'Test 50K: Meta $3,000, MLL $2,000 EOD, mín. 3 días, consistencia 50%.' }, funded: { target: 2000, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 100, note: 'PRO 50K: Sin consistencia, buffer $2,000, retiros diarios (80/20).' } },
+                { id: '75k', label: '$75K', base: 75000, eval: { target: 4500, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 50, note: 'Test 75K: Meta $4,500, MLL $2,500 EOD, mín. 3 días, consistencia 50%.' }, funded: { target: 2500, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 100, note: 'PRO 75K: Sin consistencia, buffer $2,500, retiros diarios (80/20).' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 50, note: 'Test 100K: Meta $6,000, MLL $3,000 EOD, mín. 3 días, consistencia 50%.' }, funded: { target: 3000, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 100, note: 'PRO 100K: Sin consistencia, buffer $3,000, retiros diarios (80/20).' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 50, note: 'Test 150K: Meta $9,000, MLL $4,500 EOD, mín. 3 días, consistencia 50%.' }, funded: { target: 4500, drawdown: 4500, ddType: 'Intraday Trailing', consistency: 100, note: 'PRO 150K: Sin consistencia, buffer $4,500, retiros diarios (80/20).' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'mffu_pro_150', name: 'MFFU Pro 150K', firm: 'MyFundedFutures', conn: 'Tradovate',
-          eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 50, note: 'Eval Pro 150K: 6% meta ($9,000), MLL $4,500 EOD, consistencia 50%.' },
-          funded: { target: 4600, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 150K: Sin consistencia, colchón $4,600, split 80/20.' }
+          id: 'tradeday', name: 'TradeDay', conn: 'Tradovate · Rithmic',
+          plans: [
+            {
+              id: 'quickpay_eod', name: 'QuickPay (EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 30, note: 'QuickPay 25K EOD: Meta $1,500, MLL $1,000, mín. 5 días, consistencia 30%.' }, funded: { target: 250, drawdown: 1000, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada QuickPay 25K: Sin consistencia ni colchón, retiros desde día 1 (mín. $250).' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 30, note: 'QuickPay 50K EOD: Meta $3,000, MLL $2,000, mín. 5 días, consistencia 30%.' }, funded: { target: 250, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada QuickPay 50K: Sin consistencia ni colchón, 80/20 arriba de $4K.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 30, note: 'QuickPay 100K EOD: Meta $6,000, MLL $3,000, mín. 5 días, consistencia 30%.' }, funded: { target: 250, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada QuickPay 100K: Sin consistencia ni colchón, retiros desde día 1.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 30, note: 'QuickPay 150K EOD: Meta $9,000, MLL $4,500, mín. 5 días, consistencia 30%.' }, funded: { target: 250, drawdown: 4500, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada QuickPay 150K: Sin consistencia ni colchón, retiros desde día 1.' } },
+              ]
+            },
+            {
+              id: 'quickpay_intraday', name: 'QuickPay (Intraday)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'Intraday Trailing', consistency: 30, note: 'QuickPay 25K Intraday: Meta $1,500, MLL $1,000, consistencia 30%.' }, funded: { target: 250, drawdown: 1000, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada QuickPay 25K: Sin consistencia ni colchón, retiros desde día 1.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 30, note: 'QuickPay 50K Intraday: Meta $3,000, MLL $2,000, consistencia 30%.' }, funded: { target: 250, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada QuickPay 50K: Sin consistencia ni colchón.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 30, note: 'QuickPay 100K Intraday: Meta $6,000, MLL $3,000, consistencia 30%.' }, funded: { target: 250, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada QuickPay 100K: Sin consistencia ni colchón.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'Intraday Trailing', consistency: 30, note: 'QuickPay 150K Intraday: Meta $9,000, MLL $4,500, consistencia 30%.' }, funded: { target: 250, drawdown: 4500, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada QuickPay 150K: Sin consistencia ni colchón.' } },
+              ]
+            },
+            {
+              id: 'fastpass', name: 'FastPass (EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 45, note: 'FastPass 25K: Meta $1,500, MLL $1,000 EOD, consistencia 45% (mín. 3 días).' }, funded: { target: 250, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 45, note: 'Fondeada FastPass 25K: Consistencia 45%, 5 días de $100+, tope $750.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 45, note: 'FastPass 50K: Meta $3,000, MLL $2,000 EOD, consistencia 45%.' }, funded: { target: 250, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 45, note: 'Fondeada FastPass 50K: Consistencia 45%, 5 días de $150+, tope $1,500.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 45, note: 'FastPass 100K: Meta $6,000, MLL $3,000 EOD, consistencia 45%.' }, funded: { target: 250, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 45, note: 'Fondeada FastPass 100K: Consistencia 45%, 5 días de $200+, tope $1,875.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 45, note: 'FastPass 150K: Meta $9,000, MLL $4,500 EOD, consistencia 45%.' }, funded: { target: 250, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 45, note: 'Fondeada FastPass 150K: Consistencia 45%, 5 días de $250+, tope $2,250.' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'mffu_builder_50', name: 'MFFU Builder 50K', firm: 'MyFundedFutures', conn: 'Tradovate',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Builder 50K: 1 día mínimo, SIN regla de consistencia en evaluación.' },
-          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'Fondeada Builder 50K: Consistencia 50% por ciclo de retiro, colchón $2,100 (80/20).' }
+          id: 'lucid', name: 'Lucid Trading', conn: 'Tradovate · Rithmic',
+          plans: [
+            {
+              id: 'flex', name: 'LucidFlex (EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'LucidFlex 25K: Meta $1,500, MLL $1,000 EOD, SIN consistencia en eval.' }, funded: { target: 1100, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 40, note: 'Fondeada Flex 25K: Consistencia 40%, lock en +$100.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'LucidFlex 50K: Meta $3,000, MLL $2,000 EOD, SIN consistencia en eval.' }, funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Fondeada Flex 50K: Consistencia 40%, lock en +$100.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'LucidFlex 100K: Meta $6,000, MLL $3,000 EOD, SIN consistencia en eval.' }, funded: { target: 3100, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 40, note: 'Fondeada Flex 100K: Consistencia 40%, lock en +$100.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 100, note: 'LucidFlex 150K: Meta $9,000, MLL $4,500 EOD, SIN consistencia en eval.' }, funded: { target: 4600, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 40, note: 'Fondeada Flex 150K: Consistencia 40%, lock en +$100.' } },
+              ]
+            },
+            {
+              id: 'pro', name: 'LucidPro (EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 40, note: 'LucidPro 25K: Consistencia 40% en eval (50% con add-on).' }, funded: { target: 1100, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 25K: Sin consistencia en fondeada, lock en +$100.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'LucidPro 50K: Consistencia 40% en eval (50% con add-on).' }, funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 50K: Sin consistencia en fondeada, lock en +$100.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 40, note: 'LucidPro 100K: Consistencia 40% en eval.' }, funded: { target: 3100, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 100K: Sin consistencia en fondeada, lock en +$100.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 40, note: 'LucidPro 150K: Consistencia 40% en eval.' }, funded: { target: 4600, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 150K: Sin consistencia en fondeada, lock en +$100.' } },
+              ]
+            },
+            {
+              id: 'direct', name: 'LucidDirect (Instant)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 20, note: 'Directo sin eval: meta ciclo $1,500, consistencia 20%.' }, funded: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 20, note: 'LucidDirect 25K: Consistencia 20%, meta 1er retiro $1,500, mín. 5 días.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Directo sin eval: meta ciclo $3,000, consistencia 20%.' }, funded: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'LucidDirect 50K: Consistencia 20%, meta 1er retiro $3,000, mín. 5 días.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3500, ddType: 'EOD Drawdown', consistency: 20, note: 'Directo sin eval: meta ciclo $6,000, consistencia 20%.' }, funded: { target: 6000, drawdown: 3500, ddType: 'EOD Drawdown', consistency: 20, note: 'LucidDirect 100K: Consistencia 20%, meta 1er retiro $6,000, mín. 5 días.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 5000, ddType: 'EOD Drawdown', consistency: 20, note: 'Directo sin eval: meta ciclo $9,000, consistencia 20%.' }, funded: { target: 9000, drawdown: 5000, ddType: 'EOD Drawdown', consistency: 20, note: 'LucidDirect 150K: Consistencia 20%, meta 1er retiro $9,000, mín. 5 días.' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'mffu_builder_100', name: 'MFFU Builder 100K', firm: 'MyFundedFutures', conn: 'Tradovate',
-          eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Builder 100K: 1 día mínimo, SIN regla de consistencia en evaluación.' },
-          funded: { target: 3100, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 50, note: 'Fondeada Builder 100K: Consistencia 50% por ciclo de retiro, colchón $3,100 (80/20).' }
+          id: 'fundednext', name: 'FundedNext Futures', conn: 'Tradovate · Rithmic',
+          plans: [
+            {
+              id: 'flex', name: 'Flex (EOD)',
+              sizes: [
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 2500, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 40, note: 'FundedNext Flex 50K: Meta $2,500, MLL $1,500 EOD, consistencia 40%.' }, funded: { target: 500, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Flex 50K: Sin consistencia ni colchón, 5 días de $200+, split 95%.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 5000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 40, note: 'FundedNext Flex 100K: Meta $5,000, MLL $2,500 EOD, consistencia 40%.' }, funded: { target: 500, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Flex 100K: Sin consistencia ni colchón, 5 días de $200+, split 95%.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 8000, drawdown: 4000, ddType: 'EOD Drawdown', consistency: 40, note: 'FundedNext Flex 150K: Meta $8,000, MLL $4,000 EOD, consistencia 40%.' }, funded: { target: 500, drawdown: 4000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Flex 150K: Sin consistencia ni colchón, 5 días de $250+, split 95%.' } },
+              ]
+            },
+            {
+              id: 'rapid_pro', name: 'Rapid Pro (EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'Rapid Pro 25K: Meta $1,500, MLL $1,000 EOD, sin consistencia.' }, funded: { target: 500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 40, note: 'Fondeada Rapid Pro 25K: Consistencia 40% por ciclo, sin colchón (90%).' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Rapid Pro 50K: Meta $3,000, MLL $2,000 EOD, sin consistencia.' }, funded: { target: 500, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Fondeada Rapid Pro 50K: Consistencia 40% por ciclo, sin colchón (90%).' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 5000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Rapid Pro 100K: Meta $5,000, MLL $2,500 EOD, sin consistencia.' }, funded: { target: 500, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 40, note: 'Fondeada Rapid Pro 100K: Consistencia 40% por ciclo, sin colchón (90%).' } },
+              ]
+            },
+            {
+              id: 'rapid_daily', name: 'Rapid Daily (EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'Rapid Daily 25K: Meta $1,500, MLL $1,000 EOD, sin consistencia.' }, funded: { target: 1100, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Rapid Daily 25K: Sin consistencia, colchón $1,100, retiros diarios (90%).' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Rapid Daily 50K: Meta $3,000, MLL $2,000 EOD, sin consistencia.' }, funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Rapid Daily 50K: Sin consistencia, colchón $2,100, retiros diarios (90%).' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 5000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Rapid Daily 100K: Meta $5,000, MLL $2,500 EOD, sin consistencia.' }, funded: { target: 2600, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Rapid Daily 100K: Sin consistencia, colchón $2,600, retiros diarios (90%).' } },
+              ]
+            },
+            {
+              id: 'direct', name: 'Direct (Instant)',
+              sizes: [
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 50K (sin eval): Consistencia perpetua 20%, colchón $2,100.' }, funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 50K: Consistencia perpetua 20%, colchón $2,100, DLL soft $1,000 (90%).' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 3600, drawdown: 3500, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 100K (sin eval): Consistencia perpetua 20%, colchón $3,600.' }, funded: { target: 3600, drawdown: 3500, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 100K: Consistencia perpetua 20%, colchón $3,600, DLL soft $2,000 (90%).' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 5100, drawdown: 5000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 150K (sin eval): Consistencia perpetua 20%, colchón $5,100.' }, funded: { target: 5100, drawdown: 5000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 150K: Consistencia perpetua 20%, colchón $5,100, DLL soft $3,000 (90%).' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'mffu_signature_20', name: 'MFFU Signature 20K (Static)', firm: 'MyFundedFutures', conn: 'Tradovate',
-          eval: { target: 2000, drawdown: 1000, ddType: 'Static Drawdown', consistency: 100, note: 'Eval Signature 20K: Drawdown Estático $1,000, sin consistencia ni días mínimos.' },
-          funded: { target: 250, drawdown: 1000, ddType: 'Static Drawdown', consistency: 100, note: 'Fondeada Signature 20K: Sin colchón obligatorio, retiro mín. $250 (80/20).' }
-        },
-
-        // --- APEX TRADER FUNDING ---
-        {
-          id: 'apex_eod_50', name: 'Apex 50K (EOD)', firm: 'Apex Trader Funding', conn: 'Rithmic · Tradovate',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Apex 50K EOD: Sin regla de consistencia, máx. 30 días calendario.' },
-          funded: { target: 2600, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'PA Apex 50K EOD: Consistencia 50%, Safety Net $2,600, 5 días de $250+ (100% split).' }
-        },
-        {
-          id: 'apex_intraday_50', name: 'Apex 50K (Intraday)', firm: 'Apex Trader Funding', conn: 'Rithmic · Tradovate',
-          eval: { target: 3000, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 50K Intraday: Sin regla de consistencia, trailing en tiempo real.' },
-          funded: { target: 2600, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 50, note: 'PA Apex 50K Intraday: Consistencia 50%, Safety Net $2,600, 5 días de $200+.' }
-        },
-        {
-          id: 'apex_100', name: 'Apex 100K (Intraday)', firm: 'Apex Trader Funding', conn: 'Rithmic · Tradovate',
-          eval: { target: 6000, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 100K: Meta $6,000, MLL $3,000 Intraday, sin consistencia en eval.' },
-          funded: { target: 3100, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 50, note: 'PA Apex 100K: Consistencia 50%, Safety Net $3,100+, 5 días calificados.' }
-        },
-        {
-          id: 'apex_150', name: 'Apex 150K (Intraday)', firm: 'Apex Trader Funding', conn: 'Rithmic · Tradovate',
-          eval: { target: 9000, drawdown: 5000, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 150K: Meta $9,000, MLL $5,000 Intraday, sin consistencia en eval.' },
-          funded: { target: 5100, drawdown: 5000, ddType: 'Intraday Trailing', consistency: 50, note: 'PA Apex 150K: Consistencia 50%, Safety Net $5,100+, 5 días calificados.' }
-        },
-
-        // --- TOPSTEP ---
-        {
-          id: 'topstep_50', name: 'Topstep Combine 50K', firm: 'Topstep', conn: 'Tradovate · Rithmic',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 55, note: 'Trading Combine 50K: Consistencia 55%, MLL $2,000 EOD (sin límite diario).' },
-          funded: { target: 1500, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'XFA 50K: Elige Standard (5 días $150+, sin %) o Consistency (40%, 3 días).' }
-        },
-        {
-          id: 'topstep_100', name: 'Topstep Combine 100K', firm: 'Topstep', conn: 'Tradovate · Rithmic',
-          eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 55, note: 'Trading Combine 100K: Consistencia 55%, MLL $3,000 EOD.' },
-          funded: { target: 3000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 40, note: 'XFA 100K: Standard (5 días $150+, sin %) o Consistency (40%, 3 días).' }
-        },
-        {
-          id: 'topstep_150', name: 'Topstep Combine 150K', firm: 'Topstep', conn: 'Tradovate · Rithmic',
-          eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 55, note: 'Trading Combine 150K: Consistencia 55%, MLL $4,500 EOD.' },
-          funded: { target: 4500, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 40, note: 'XFA 150K: Standard (5 días $150+, sin %) o Consistency (40%, 3 días).' }
-        },
-
-        // --- TAKE PROFIT TRADER (TPT) ---
-        {
-          id: 'tpt_50', name: 'Take Profit Trader 50K', firm: 'Take Profit Trader', conn: 'Tradovate · Rithmic',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'Test 50K: Consistencia 50%, mín. 3 días, MLL $2,000 EOD.' },
-          funded: { target: 2000, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 100, note: 'PRO 50K: Sin consistencia, colchón $2,000 (retiros diarios arriba del buffer, 80/20).' }
+          id: 'alpha', name: 'Alpha Futures', conn: 'Tradovate',
+          plans: [
+            {
+              id: 'zero', name: 'Zero (EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'Alpha Zero 25K: Meta $1,500, MLL $1,000 EOD, sin consistencia en eval.' }, funded: { target: 500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 40, note: 'Qualified Zero 25K: Consistencia 40%, 5 días de $200+, retiro hasta 50% del profit.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Alpha Zero 50K: Meta $3,000, MLL $2,000 EOD, sin consistencia en eval.' }, funded: { target: 1000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Qualified Zero 50K: Consistencia 40%, 5 días de $200+, split 90%.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'Alpha Zero 100K: Meta $6,000, MLL $3,000 EOD, sin consistencia en eval.' }, funded: { target: 1500, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 40, note: 'Qualified Zero 100K: Consistencia 40%, 5 días de $200+, split 90%.' } },
+              ]
+            },
+            {
+              id: 'standard', name: 'Standard (EOD)',
+              sizes: [
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'Alpha Standard 50K: Meta $3,000, MLL $2,000 EOD, consistencia 50%.' }, funded: { target: 1000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Qualified Standard 50K: Consistencia 40%, 5 días de $200+, split 90%.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 50, note: 'Alpha Standard 100K: Meta $6,000, MLL $3,000 EOD, consistencia 50%.' }, funded: { target: 1500, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 40, note: 'Qualified Standard 100K: Consistencia 40%, 5 días de $200+, split 90%.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 50, note: 'Alpha Standard 150K: Meta $9,000, MLL $4,500 EOD, consistencia 50%.' }, funded: { target: 2000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 40, note: 'Qualified Standard 150K: Consistencia 40%, 5 días de $200+, split 90%.' } },
+              ]
+            },
+            {
+              id: 'advanced', name: 'Advanced (EOD)',
+              sizes: [
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 1750, ddType: 'EOD Drawdown', consistency: 40, note: 'Alpha Advanced 50K: Meta $3,000, MLL $1,750 EOD, consistencia 40%.' }, funded: { target: 1000, drawdown: 1750, ddType: 'EOD Drawdown', consistency: 100, note: 'Qualified Advanced 50K: Sin consistencia, 5 días de $200+, split 90%.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3500, ddType: 'EOD Drawdown', consistency: 40, note: 'Alpha Advanced 100K: Meta $6,000, MLL $3,500 EOD, consistencia 40%.' }, funded: { target: 1500, drawdown: 3500, ddType: 'EOD Drawdown', consistency: 100, note: 'Qualified Advanced 100K: Sin consistencia, 5 días de $200+, split 90%.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 5250, ddType: 'EOD Drawdown', consistency: 40, note: 'Alpha Advanced 150K: Meta $9,000, MLL $5,250 EOD, consistencia 40%.' }, funded: { target: 2000, drawdown: 5250, ddType: 'EOD Drawdown', consistency: 100, note: 'Qualified Advanced 150K: Sin consistencia, 5 días de $200+, split 90%.' } },
+              ]
+            },
+            {
+              id: 'direct', name: 'Direct (Instant)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 25K (sin eval): Meta 1er retiro $1,500, consistencia 20%.' }, funded: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 25K: Consistencia 20%, meta 1er ciclo $1,500 (luego $1,000), split 90%.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 50K (sin eval): Meta 1er retiro $3,000, consistencia 20%.' }, funded: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 50K: Consistencia 20%, meta 1er ciclo $3,000 (luego $2,000), split 90%.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 100K (sin eval): Meta 1er retiro $6,000, consistencia 20%.' }, funded: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 100K: Consistencia 20%, meta 1er ciclo $6,000 (luego $4,000), split 90%.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 150K (sin eval): Meta 1er retiro $9,000, consistencia 20%.' }, funded: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 150K: Consistencia 20%, meta 1er ciclo $9,000 (luego $6,000), split 90%.' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'tpt_100', name: 'Take Profit Trader 100K', firm: 'Take Profit Trader', conn: 'Tradovate · Rithmic',
-          eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 50, note: 'Test 100K: Consistencia 50%, mín. 3 días, MLL $3,000 EOD.' },
-          funded: { target: 3000, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 100, note: 'PRO 100K: Sin consistencia, colchón $3,000, retiros diarios (80/20).' }
+          id: 'bulenox', name: 'Bulenox', conn: 'Rithmic · Tradovate',
+          plans: [
+            {
+              id: 'opt1_trailing', name: 'Option 1 (Intraday Trailing)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1500, ddType: 'Intraday Trailing', consistency: 100, note: 'Bulenox 25K Opt 1: Meta $1,500, MLL $1,500 Intraday, sin consistencia.' }, funded: { target: 1600, drawdown: 1500, ddType: 'Intraday Trailing', consistency: 40, note: 'Master 25K Opt 1: Consistencia 40%, reserva $1,600, mín. 10 días.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 100, note: 'Bulenox 50K Opt 1: Meta $3,000, MLL $2,500 Intraday, sin consistencia.' }, funded: { target: 2600, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 40, note: 'Master 50K Opt 1: Consistencia 40%, reserva $2,600, mín. 10 días.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 100, note: 'Bulenox 100K Opt 1: Meta $6,000, MLL $3,000 Intraday, sin consistencia.' }, funded: { target: 3100, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 40, note: 'Master 100K Opt 1: Consistencia 40%, reserva $3,100, mín. 10 días.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'Intraday Trailing', consistency: 100, note: 'Bulenox 150K Opt 1: Meta $9,000, MLL $4,500 Intraday, sin consistencia.' }, funded: { target: 4600, drawdown: 4500, ddType: 'Intraday Trailing', consistency: 40, note: 'Master 150K Opt 1: Consistencia 40%, reserva $4,600, mín. 10 días.' } },
+              ]
+            },
+            {
+              id: 'opt2_eod', name: 'Option 2 (EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 100, note: 'Bulenox 25K Opt 2: Meta $1,500, MLL $1,500 EOD, DLL $500.' }, funded: { target: 1600, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 40, note: 'Master 25K Opt 2: Consistencia 40%, reserva $1,600.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Bulenox 50K Opt 2: Meta $3,000, MLL $2,500 EOD, DLL $1,100.' }, funded: { target: 2600, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 40, note: 'Master 50K Opt 2: Consistencia 40%, reserva $2,600.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'Bulenox 100K Opt 2: Meta $6,000, MLL $3,000 EOD, DLL $2,200.' }, funded: { target: 3100, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 40, note: 'Master 100K Opt 2: Consistencia 40%, reserva $3,100.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 100, note: 'Bulenox 150K Opt 2: Meta $9,000, MLL $4,500 EOD, DLL $3,300.' }, funded: { target: 4600, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 40, note: 'Master 150K Opt 2: Consistencia 40%, reserva $4,600.' } },
+              ]
+            },
+            {
+              id: 'momentum', name: 'Momentum (Sin Activación)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'Momentum 25K: Meta $1,500, MLL $1,000, DLL $600.' }, funded: { target: 1100, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 35, note: 'Master Momentum 25K: Consistencia 35%, mín. 5 días.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2250, ddType: 'EOD Drawdown', consistency: 100, note: 'Momentum 50K: Meta $3,000, MLL $2,250, DLL $1,200.' }, funded: { target: 2350, drawdown: 2250, ddType: 'EOD Drawdown', consistency: 35, note: 'Master Momentum 50K: Consistencia 35%, mín. 5 días.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 4000, ddType: 'EOD Drawdown', consistency: 100, note: 'Momentum 100K: Meta $6,000, MLL $4,000, DLL $2,500.' }, funded: { target: 4100, drawdown: 4000, ddType: 'EOD Drawdown', consistency: 35, note: 'Master Momentum 100K: Consistencia 35%, mín. 5 días.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 5500, ddType: 'EOD Drawdown', consistency: 100, note: 'Momentum 150K: Meta $9,000, MLL $5,500, DLL $3,300.' }, funded: { target: 5600, drawdown: 5500, ddType: 'EOD Drawdown', consistency: 35, note: 'Master Momentum 150K: Consistencia 35%, mín. 5 días.' } },
+              ]
+            },
+            {
+              id: 'fast_track', name: 'Fast Track (Instant)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 20, note: 'Fast Track 25K (sin eval): Consistencia 20% 1er retiro.' }, funded: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 20, note: 'Fast Track 25K: Consistencia 20% → 25% → 30%, 100% primeros $10K.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2250, ddType: 'EOD Drawdown', consistency: 20, note: 'Fast Track 50K (sin eval): Consistencia 20% 1er retiro.' }, funded: { target: 3000, drawdown: 2250, ddType: 'EOD Drawdown', consistency: 20, note: 'Fast Track 50K: Consistencia 20% → 25% → 30%, 100% primeros $10K.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 20, note: 'Fast Track 100K (sin eval): Consistencia 20% 1er retiro.' }, funded: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 20, note: 'Fast Track 100K: Consistencia 20% → 25% → 30%, 100% primeros $10K.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 5500, ddType: 'EOD Drawdown', consistency: 20, note: 'Fast Track 150K (sin eval): Consistencia 20% 1er retiro.' }, funded: { target: 9000, drawdown: 5500, ddType: 'EOD Drawdown', consistency: 20, note: 'Fast Track 150K: Consistencia 20% → 25% → 30%, 100% primeros $10K.' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'tpt_150', name: 'Take Profit Trader 150K', firm: 'Take Profit Trader', conn: 'Tradovate · Rithmic',
-          eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 50, note: 'Test 150K: Consistencia 50%, mín. 3 días, MLL $4,500 EOD.' },
-          funded: { target: 4500, drawdown: 4500, ddType: 'Intraday Trailing', consistency: 100, note: 'PRO 150K: Sin consistencia, colchón $4,500, retiros diarios (80/20).' }
-        },
-
-        // --- TRADEDAY ---
-        {
-          id: 'tradeday_qp_50', name: 'TradeDay QuickPay 50K', firm: 'TradeDay', conn: 'Tradovate · Rithmic',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 30, note: 'Eval QuickPay 50K: Consistencia 30% sobre meta ($900 máx/día).' },
-          funded: { target: 250, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada QuickPay: Sin consistencia ni colchón; retiros desde día 1 (mín. $250).' }
-        },
-        {
-          id: 'tradeday_fp_50', name: 'TradeDay FastPass 50K', firm: 'TradeDay', conn: 'Tradovate · Rithmic',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 45, note: 'Eval FastPass 50K: Consistencia 45% sobre meta ($1,350 máx/día).' },
-          funded: { target: 250, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 45, note: 'Fondeada FastPass: Consistencia 45% sobre ganancia bruta, sin colchón.' }
-        },
-
-        // --- LUCID TRADING ---
-        {
-          id: 'lucid_flex_50', name: 'LucidFlex 50K', firm: 'Lucid Trading', conn: 'Tradovate · Rithmic',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval LucidFlex 50K: EOD MLL $2,000, SIN consistencia en evaluación.' },
-          funded: { target: 1500, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Fondeada LucidFlex: Consistencia 40% para retiros, lock en +$100.' }
-        },
-        {
-          id: 'lucid_pro_50', name: 'LucidPro 50K', firm: 'Lucid Trading', conn: 'Tradovate · Rithmic',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Eval LucidPro 50K: Consistencia 40% (pase en mín. 3 días).' },
-          funded: { target: 1500, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada LucidPro: Sin consistencia en fondeada, MLL lock en +$100.' }
-        },
-        {
-          id: 'lucid_direct_50', name: 'LucidDirect 50K (Instant)', firm: 'Lucid Trading', conn: 'Tradovate · Rithmic',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Directo sin evaluación: aplica reglas de ciclo fondeado desde el día 1.' },
-          funded: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'LucidDirect 50K: Consistencia 20% por ciclo, meta $3,000 1er retiro, mín. 5 días.' }
-        },
-
-        // --- FUNDEDNEXT FUTURES ---
-        {
-          id: 'fn_flex_50', name: 'FundedNext Flex 50K', firm: 'FundedNext Futures', conn: 'Tradovate · Rithmic',
-          eval: { target: 2500, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 40, note: 'Eval Flex 50K: Meta $2,500, MLL $1,500 EOD, consistencia 40%.' },
-          funded: { target: 500, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Flex: Sin consistencia ni colchón, 5 días de $200+, split 95%.' }
+          id: 'tradeify', name: 'Tradeify', conn: 'Tradovate',
+          plans: [
+            {
+              id: 'select', name: 'Select (EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 40, note: 'Tradeify Select 25K: Consistencia 40% (mín. 3 días), MLL $1,000 EOD.' }, funded: { target: 1100, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Select 25K: Sin consistencia, Daily o Flex (5 días).' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Tradeify Select 50K: Consistencia 40% (mín. 3 días), MLL $2,000 EOD.' }, funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Select 50K: Sin consistencia, Daily o Flex (5 días).' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 40, note: 'Tradeify Select 100K: Consistencia 40% (mín. 3 días), MLL $3,000 EOD.' }, funded: { target: 3100, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Select 100K: Sin consistencia, Daily o Flex.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 40, note: 'Tradeify Select 150K: Consistencia 40% (mín. 3 días), MLL $4,500 EOD.' }, funded: { target: 4600, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Select 150K: Sin consistencia, Daily o Flex.' } },
+              ]
+            },
+            {
+              id: 'growth', name: 'Growth (EOD · 1-Day)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 100, note: 'Tradeify Growth 25K: Pase en 1 día, SIN consistencia en eval.' }, funded: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 35, note: 'Fondeada Growth 25K: Consistencia 35%, 5 días de $100+.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Tradeify Growth 50K: Pase en 1 día, SIN consistencia en eval.' }, funded: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 35, note: 'Fondeada Growth 50K: Consistencia 35%, 5 días calificados.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'Tradeify Growth 100K: Pase en 1 día, SIN consistencia en eval.' }, funded: { target: 4500, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 35, note: 'Fondeada Growth 100K: Consistencia 35%, 5 días calificados.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 100, note: 'Tradeify Growth 150K: Pase en 1 día, SIN consistencia en eval.' }, funded: { target: 6500, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 35, note: 'Fondeada Growth 150K: Consistencia 35%, 5 días calificados.' } },
+              ]
+            },
+            {
+              id: 'lightning', name: 'Lightning (Instant)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 20, note: 'Lightning 25K (sin eval): Consistencia 20% 1er retiro.' }, funded: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 20, note: 'Lightning 25K: Consistencia 20% → 25% → 30%, retiro $1,000.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Lightning 50K (sin eval): Consistencia 20% 1er retiro.' }, funded: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Lightning 50K: Consistencia 20% → 25% → 30%.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3500, ddType: 'EOD Drawdown', consistency: 20, note: 'Lightning 100K (sin eval): Consistencia 20% 1er retiro.' }, funded: { target: 6000, drawdown: 3500, ddType: 'EOD Drawdown', consistency: 20, note: 'Lightning 100K: Consistencia 20% → 25% → 30%, DLL $2,250.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 5250, ddType: 'EOD Drawdown', consistency: 20, note: 'Lightning 150K (sin eval): Consistencia 20% 1er retiro.' }, funded: { target: 9000, drawdown: 5250, ddType: 'EOD Drawdown', consistency: 20, note: 'Lightning 150K: Consistencia 20% → 25% → 30%, DLL $3,000.' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'fn_rapid_pro_50', name: 'FundedNext Rapid Pro 50K', firm: 'FundedNext Futures', conn: 'Tradovate · Rithmic',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Rapid Pro 50K: Meta $3,000, MLL $2,000 EOD, sin consistencia.' },
-          funded: { target: 500, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Fondeada Rapid Pro: Consistencia 40% por ciclo, sin colchón, split 90%.' }
+          id: 'earn2trade', name: 'Earn2Trade', conn: 'Rithmic · NinjaTrader 8',
+          plans: [
+            {
+              id: 'tcp', name: 'Trader Career Path (TCP)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1750, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 30, note: 'TCP 25K: Meta $1,750, MLL $1,500 EOD, DLL $550, consistencia 30%.' }, funded: { target: 1750, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 100, note: 'LiveSim TCP 25K: Sin consistencia ni colchón, retiros semanales (80/20 desde $1.5K).' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 30, note: 'TCP 50K: Meta $3,000, MLL $2,000 EOD, DLL $1,100, consistencia 30%.' }, funded: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'LiveSim TCP 50K: Sin consistencia ni colchón, 80/20 desde $2,250.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3500, ddType: 'EOD Drawdown', consistency: 30, note: 'TCP 100K: Meta $6,000, MLL $3,500 EOD, DLL $2,200, consistencia 30%.' }, funded: { target: 6000, drawdown: 3500, ddType: 'EOD Drawdown', consistency: 100, note: 'LiveSim TCP 100K: Sin consistencia ni colchón, 80/20 desde $3,000.' } },
+              ]
+            },
+            {
+              id: 'access', name: 'Access (60-Day EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 40, note: 'Access 25K: Sin DLL, MLL $1,500 EOD, consistencia 40%.' }, funded: { target: 500, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 100, note: 'LiveSim Access 25K: Sin consistencia ni colchón, split 90%, retiros semanales.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Access 50K: Sin DLL, MLL $2,000 EOD, consistencia 40%.' }, funded: { target: 500, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'LiveSim Access 50K: Sin consistencia ni colchón, split 90%.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 40, note: 'Access 100K: Sin DLL, MLL $3,000 EOD, consistencia 40%.' }, funded: { target: 500, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'LiveSim Access 100K: Sin consistencia ni colchón, split 90%.' } },
+                { id: '150k', label: '$150K', base: 150000, eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 40, note: 'Access 150K: Sin DLL, MLL $4,500 EOD, consistencia 40%.' }, funded: { target: 500, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 100, note: 'LiveSim Access 150K: Sin consistencia ni colchón, split 90%.' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'fn_rapid_daily_50', name: 'FundedNext Rapid Daily 50K', firm: 'FundedNext Futures', conn: 'Tradovate · Rithmic',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Rapid Daily 50K: Meta $3,000, MLL $2,000 EOD, sin consistencia.' },
-          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Rapid Daily: Sin consistencia, colchón $2,100, retiros diarios (90%).' }
+          id: 'blusky', name: 'BluSky', conn: 'Tradovate · Rithmic',
+          plans: [
+            {
+              id: 'propel', name: 'Propel / Launch (EOD)',
+              sizes: [
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 1500, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 55, note: 'BluSky 25K: Consistencia 55% en evaluación.' }, funded: { target: 1000, drawdown: 1000, ddType: 'EOD Drawdown', consistency: 34, note: 'BluLive Buffer 25K: Consistencia 34% hasta completar el buffer.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 55, note: 'BluSky 50K: Consistencia 55% en evaluación.' }, funded: { target: 2000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 34, note: 'BluLive Buffer 50K: Consistencia 34% hasta completar el buffer.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 55, note: 'BluSky 100K: Consistencia 55% en evaluación.' }, funded: { target: 3000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 34, note: 'BluLive Buffer 100K: Consistencia 34% hasta completar el buffer.' } },
+              ]
+            },
+            {
+              id: 'static', name: 'Static Growth',
+              sizes: [
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 3000, drawdown: 2000, ddType: 'Static Drawdown', consistency: 21, note: 'Static Growth 50K: Drawdown Estático, consistencia 21%.' }, funded: { target: 2000, drawdown: 2000, ddType: 'Static Drawdown', consistency: 34, note: 'BluLive Static 50K: Consistencia 34% en fase buffer.' } },
+              ]
+            }
+          ]
         },
         {
-          id: 'fn_direct_50', name: 'FundedNext Direct 50K (Instant)', firm: 'FundedNext Futures', conn: 'Tradovate · Rithmic',
-          eval: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Cuenta Directa (sin eval): aplica reglas de colchón y consistencia perpetua 20%.' },
-          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 50K: Consistencia perpetua 20%, colchón $2,100, DLL soft $1,000 (90%).' }
-        },
-
-        // --- ALPHA FUTURES ---
-        {
-          id: 'alpha_zero_50', name: 'Alpha Futures Zero 50K', firm: 'Alpha Futures', conn: 'Tradovate',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Zero 50K: Sin consistencia (pase en 1 día posible), MLL $2,000 EOD.' },
-          funded: { target: 1000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Qualified Zero 50K: Consistencia 40%, 5 días de $200+, retiro hasta 50% del profit.' }
-        },
-        {
-          id: 'alpha_std_50', name: 'Alpha Futures Standard 50K', firm: 'Alpha Futures', conn: 'Tradovate',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'Eval Standard 50K: Consistencia 50%, MLL $2,000 EOD.' },
-          funded: { target: 1000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Qualified Standard 50K: Consistencia 40%, 5 días de $200+, split 90%.' }
-        },
-        {
-          id: 'alpha_adv_50', name: 'Alpha Futures Advanced 50K', firm: 'Alpha Futures', conn: 'Tradovate',
-          eval: { target: 3000, drawdown: 1750, ddType: 'EOD Drawdown', consistency: 40, note: 'Eval Advanced 50K: Consistencia 40%, MLL $1,750 EOD.' },
-          funded: { target: 1000, drawdown: 1750, ddType: 'EOD Drawdown', consistency: 100, note: 'Qualified Advanced 50K: Sin consistencia, 5 días de $200+, split 90%.' }
-        },
-
-        // --- BULENOX ---
-        {
-          id: 'bulenox_50_t', name: 'Bulenox 50K (Option 1 Trailing)', firm: 'Bulenox', conn: 'Rithmic · Tradovate',
-          eval: { target: 3000, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Bulenox 50K Opt 1: Sin consistencia en calificación, trailing intradía.' },
-          funded: { target: 2600, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 20, note: 'Master Bulenox: Consistencia 20% (1er retiro) / 25% (2do) / 30% (3ro+), reserva $2,600.' }
-        },
-        {
-          id: 'bulenox_50_eod', name: 'Bulenox 50K (Option 2 EOD)', firm: 'Bulenox', conn: 'Rithmic · Tradovate',
-          eval: { target: 3000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Bulenox 50K Opt 2: Sin consistencia en calificación, EOD Drawdown.' },
-          funded: { target: 2600, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 35, note: 'Master Momentum: Consistencia 35% por ciclo de retiro, reserva $2,600.' }
-        },
-
-        // --- TRADEIFY ---
-        {
-          id: 'tradeify_select_50', name: 'Tradeify Select 50K', firm: 'Tradeify', conn: 'Tradovate',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Eval Select 50K: Consistencia 40% (50% con add-on), EOD Drawdown.' },
-          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Select: Sin regla de consistencia en retiros.' }
-        },
-        {
-          id: 'tradeify_growth_50', name: 'Tradeify Growth 50K', firm: 'Tradeify', conn: 'Tradovate',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Growth 50K: Sin consistencia en evaluación.' },
-          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 35, note: 'Fondeada Growth: Consistencia 35% para retiros.' }
-        },
-
-        // --- BLUSKY ---
-        {
-          id: 'blusky_50', name: 'BluSky 50K (Static / Propel)', firm: 'BluSky', conn: 'Tradovate · Rithmic',
-          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 55, note: 'Eval BluSky: Consistencia 55% (21% en Static Growth).' },
-          funded: { target: 2000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 34, note: 'BluLive Buffer: Consistencia 34% mientras construyes el colchón.' }
-        },
-
-        // --- CUENTA PERSONAL ---
-        {
-          id: 'personal', name: 'Cuenta Personal / Capital Propio', firm: 'Broker Propio', conn: 'Tradovate · Rithmic · CQG',
-          eval: { target: 5000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio: sin reglas externas de consistencia.' },
-          funded: { target: 5000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio en vivo: configura tu meta de retiro y límite de drawdown.' }
-        },
+          id: 'personal', name: 'Capital Propio (Personal)', conn: 'Tradovate · Rithmic · CQG',
+          plans: [
+            {
+              id: 'live', name: 'Cuenta Personal / Sim101',
+              sizes: [
+                { id: '10k', label: '$10K', base: 10000, eval: { target: 1000, drawdown: 500, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio $10K: sin reglas externas de consistencia.' }, funded: { target: 1000, drawdown: 500, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio $10K en vivo: define tu meta de retiro y límite.' } },
+                { id: '25k', label: '$25K', base: 25000, eval: { target: 2500, drawdown: 1250, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio $25K: sin reglas externas de consistencia.' }, funded: { target: 2500, drawdown: 1250, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio $25K en vivo.' } },
+                { id: '50k', label: '$50K', base: 50000, eval: { target: 5000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio $50K: sin reglas externas de consistencia.' }, funded: { target: 5000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio $50K en vivo.' } },
+                { id: '100k', label: '$100K', base: 100000, eval: { target: 10000, drawdown: 5000, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio $100K: sin reglas externas de consistencia.' }, funded: { target: 10000, drawdown: 5000, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio $100K en vivo.' } },
+              ]
+            }
+          ]
+        }
       ];
 
       function isVisibleNtAccount(name) {
@@ -1405,19 +1591,34 @@
         document.getElementById('telProtectedCount').textContent = String(state.protectedAccounts.length);
       }
 
-      function getPhaseSpec(tpl, phase) {
-        const ph = phase === 'funded' ? 'funded' : 'eval';
-        return tpl[ph] || tpl.eval;
+      function resolvePropSelection(firmId, planId, sizeId) {
+        const firm = PROP_CATALOG.find((f) => f.id === firmId) || PROP_CATALOG[0];
+        const plan = firm.plans.find((p) => p.id === planId) || firm.plans[0];
+        const size = plan.sizes.find((s) => s.id === sizeId) || plan.sizes[0];
+        return { firm, plan, size };
       }
 
-      function getAccountPropConfig(accName) {
+      function inferClosestSizeId(plan, balance) {
+        if (!balance || !plan || !plan.sizes.length) return plan.sizes[0].id;
+        let best = plan.sizes[0];
+        let minDiff = Math.abs(balance - best.base);
+        for (const s of plan.sizes) {
+          const d = Math.abs(balance - s.base);
+          if (d < minDiff) { minDiff = d; best = s; }
+        }
+        return best.id;
+      }
+
+      function getAccountPropConfig(accName, accBalance) {
         const saved = state.propProfiles[accName];
-        if (saved && typeof saved === 'object') {
-          const tpl = PROP_TEMPLATES.find((t) => t.id === saved.tplId) || PROP_TEMPLATES[0];
+        if (saved && typeof saved === 'object' && saved.firmId) {
+          const { firm, plan, size } = resolvePropSelection(saved.firmId, saved.planId, saved.sizeId);
           const phase = saved.phase === 'funded' ? 'funded' : 'eval';
-          const spec = getPhaseSpec(tpl, phase);
+          const spec = size[phase] || size.eval;
           return {
-            tplId: tpl.id,
+            firmId: firm.id,
+            planId: plan.id,
+            sizeId: size.id,
             phase,
             ddType: saved.ddType || spec.ddType,
             target: saved.target !== undefined ? Number(saved.target) : spec.target,
@@ -1425,11 +1626,15 @@
             consistency: saved.consistency !== undefined ? Number(saved.consistency) : spec.consistency,
           };
         }
-        const tplId = typeof saved === 'string' ? saved : 'mffu_rapid_intraday_50';
-        const tpl = PROP_TEMPLATES.find((t) => t.id === tplId) || PROP_TEMPLATES[0];
-        const spec = getPhaseSpec(tpl, 'eval');
+        const firm = PROP_CATALOG[0];
+        const plan = firm.plans[0];
+        const sizeId = inferClosestSizeId(plan, accBalance || 50000);
+        const size = plan.sizes.find((s) => s.id === sizeId) || plan.sizes[0];
+        const spec = size.eval;
         return {
-          tplId: tpl.id,
+          firmId: firm.id,
+          planId: plan.id,
+          sizeId: size.id,
           phase: 'eval',
           ddType: spec.ddType,
           target: spec.target,
@@ -1444,16 +1649,23 @@
       }
 
       const firmSelEl = document.getElementById('fundingFirmSelect');
-      if (firmSelEl) {
-        const firmsOrder = [];
-        const grouped = {};
-        PROP_TEMPLATES.forEach((t) => {
-          if (!grouped[t.firm]) { grouped[t.firm] = []; firmsOrder.push(t.firm); }
-          grouped[t.firm].push(t);
-        });
-        firmSelEl.innerHTML = firmsOrder.map((firm) =>
-          `<optgroup label="${firm}">${grouped[firm].map((t) => `<option value="${t.id}">${t.name}</option>`).join('')}</optgroup>`
-        ).join('');
+      const planSelEl = document.getElementById('fundingPlanSelect');
+      const sizeSelEl = document.getElementById('fundingSizeSelect');
+
+      function populateCascadingSelectors(cfg) {
+        const { firm, plan, size } = resolvePropSelection(cfg.firmId, cfg.planId, cfg.sizeId);
+        if (firmSelEl) {
+          firmSelEl.innerHTML = PROP_CATALOG.map((f) => `<option value="${f.id}">${f.name}</option>`).join('');
+          firmSelEl.value = firm.id;
+        }
+        if (planSelEl) {
+          planSelEl.innerHTML = firm.plans.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+          planSelEl.value = plan.id;
+        }
+        if (sizeSelEl) {
+          sizeSelEl.innerHTML = plan.sizes.map((s) => `<option value="${s.id}">${s.label}</option>`).join('');
+          sizeSelEl.value = size.id;
+        }
       }
 
       function applyPhaseButtons(phase) {
@@ -1478,13 +1690,13 @@
         if (!state.accounts.length) {
           carousel.innerHTML = `
             <div class="w-full py-6 text-center text-xs text-slate-400">
-              Conecta tu NinjaTrader 8 para ver tus cuentas reales aquí y asignarles su fondeadora y fase.
+              Conecta tu NinjaTrader 8 para ver tus cuentas reales aquí y asignarles su fondeadora, plan y tamaño.
             </div>`;
         } else {
           carousel.innerHTML = state.accounts.map((a) => {
             const selected = acc && a.name === acc.name;
-            const cfg = getAccountPropConfig(a.name);
-            const tplObj = PROP_TEMPLATES.find((t) => t.id === cfg.tplId) || PROP_TEMPLATES[0];
+            const cfg = getAccountPropConfig(a.name, a.balance);
+            const { firm, plan, size } = resolvePropSelection(cfg.firmId, cfg.planId, cfg.sizeId);
             const isLocked = state.lockedAccounts.includes(a.name);
             const isProt = state.protectedAccounts.includes(a.name);
             const badge = isLocked
@@ -1503,9 +1715,9 @@
                 </div>
                 <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
                   ${phaseTag}
-                  <span class="text-[11px] text-slate-300 font-semibold truncate">${tplObj.name}</span>
+                  <span class="text-[11px] text-slate-300 font-semibold truncate">${firm.name} · ${size.label}</span>
                 </div>
-                <p class="text-[10px] text-slate-400 mt-0.5">${cfg.ddType}</p>
+                <p class="text-[10px] text-slate-400 mt-0.5 truncate">${plan.name} · ${cfg.ddType}</p>
                 <div class="mt-2.5 flex items-baseline justify-between">
                   <span class="text-base font-extrabold text-white mono">${fmtMoney(a.balance, false)}</span>
                   <span class="text-xs font-bold mono ${(a.realized + a.unrealized) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(a.realized + a.unrealized)} hoy</span>
@@ -1521,13 +1733,14 @@
           });
         }
 
-        const cfg = getAccountPropConfig(accKey);
-        const tpl = PROP_TEMPLATES.find((t) => t.id === cfg.tplId) || PROP_TEMPLATES[0];
+        const cfg = getAccountPropConfig(accKey, acc ? acc.balance : 50000);
+        const { firm, plan, size } = resolvePropSelection(cfg.firmId, cfg.planId, cfg.sizeId);
         const phase = cfg.phase === 'funded' ? 'funded' : 'eval';
-        const spec = getPhaseSpec(tpl, phase);
+        const spec = size[phase] || size.eval;
 
         applyPhaseButtons(phase);
-        if (firmSelEl) firmSelEl.value = cfg.tplId;
+        populateCascadingSelectors(cfg);
+
         const ddSelEl = document.getElementById('fundingDdTypeSelect');
         if (ddSelEl) ddSelEl.value = cfg.ddType || spec.ddType;
         const tInp = document.getElementById('fundingTargetInput');
@@ -1537,10 +1750,9 @@
         if (dInp) dInp.value = cfg.drawdown;
         if (cInp) cInp.value = cfg.consistency;
 
-        // Dynamic labels for Evaluation vs Funded
         document.getElementById('fundingConfigTitle').textContent = phase === 'funded'
-          ? 'Control de Cuenta Fondeada / Live'
-          : 'Configuración y Progreso de Evaluación';
+          ? `Control Cuenta Fondeada (${firm.name} ${size.label})`
+          : `Control Evaluación (${firm.name} ${size.label})`;
         document.getElementById('fundingTargetLabel').textContent = phase === 'funded'
           ? 'Colchón / Safety Net ($)'
           : 'Meta para Pasar ($)';
@@ -1554,7 +1766,7 @@
           ? 'Bloqueador Cuenta Fondeada'
           : 'Bloqueador Prueba de Fondeo';
         document.getElementById('fundingFirmNoteText').textContent = spec.note;
-        document.getElementById('fundingFirmConnBadge').textContent = tpl.conn || 'Tradovate · Rithmic';
+        document.getElementById('fundingFirmConnBadge').textContent = firm.conn || 'Tradovate · Rithmic';
 
         const accTrades = acc ? state.trades.filter((t) => t.accountName === acc.name) : [];
         const histPnl = accTrades.reduce((s, t) => s + Number(t.pnl || 0), 0);
@@ -1623,14 +1835,17 @@
         if (lockTgtEl && !lockTgtEl.dataset.edited) lockTgtEl.value = maxTodayByCons;
       }
 
-      function switchFundingPhase(nextPhase) {
+      function applyCatalogUpdate(firmId, planId, sizeId, phaseOverride) {
         const acc = getActiveAccount();
         const accKey = acc ? acc.name : 'default';
-        const cur = getAccountPropConfig(accKey);
-        const tpl = PROP_TEMPLATES.find((t) => t.id === cur.tplId) || PROP_TEMPLATES[0];
-        const spec = getPhaseSpec(tpl, nextPhase);
+        const cur = getAccountPropConfig(accKey, acc ? acc.balance : 50000);
+        const nextPhase = phaseOverride || cur.phase || 'eval';
+        const { firm, plan, size } = resolvePropSelection(firmId, planId, sizeId);
+        const spec = size[nextPhase] || size.eval;
         saveAccountPropConfig(accKey, {
-          tplId: tpl.id,
+          firmId: firm.id,
+          planId: plan.id,
+          sizeId: size.id,
           phase: nextPhase,
           ddType: spec.ddType,
           target: spec.target,
@@ -1646,29 +1861,44 @@
 
       const phaseEvalBtn = document.getElementById('phaseEvalBtn');
       const phaseFundedBtn = document.getElementById('phaseFundedBtn');
-      if (phaseEvalBtn) phaseEvalBtn.addEventListener('click', () => switchFundingPhase('eval'));
-      if (phaseFundedBtn) phaseFundedBtn.addEventListener('click', () => switchFundingPhase('funded'));
+      if (phaseEvalBtn) phaseEvalBtn.addEventListener('click', () => {
+        const acc = getActiveAccount();
+        const cur = getAccountPropConfig(acc ? acc.name : 'default', acc ? acc.balance : 50000);
+        applyCatalogUpdate(cur.firmId, cur.planId, cur.sizeId, 'eval');
+      });
+      if (phaseFundedBtn) phaseFundedBtn.addEventListener('click', () => {
+        const acc = getActiveAccount();
+        const cur = getAccountPropConfig(acc ? acc.name : 'default', acc ? acc.balance : 50000);
+        applyCatalogUpdate(cur.firmId, cur.planId, cur.sizeId, 'funded');
+      });
 
       if (firmSelEl) {
         firmSelEl.addEventListener('change', (e) => {
           const acc = getActiveAccount();
-          const accKey = acc ? acc.name : 'default';
-          const cur = getAccountPropConfig(accKey);
-          const tpl = PROP_TEMPLATES.find((t) => t.id === e.target.value) || PROP_TEMPLATES[0];
-          const spec = getPhaseSpec(tpl, cur.phase);
-          saveAccountPropConfig(accKey, {
-            tplId: tpl.id,
-            phase: cur.phase,
-            ddType: spec.ddType,
-            target: spec.target,
-            drawdown: spec.drawdown,
-            consistency: spec.consistency,
-          });
-          const lEl = document.getElementById('fundLockLossInput');
-          const tEl = document.getElementById('fundLockTargetInput');
-          if (lEl) delete lEl.dataset.edited;
-          if (tEl) delete tEl.dataset.edited;
-          renderFundingSection();
+          const cur = getAccountPropConfig(acc ? acc.name : 'default', acc ? acc.balance : 50000);
+          const firm = PROP_CATALOG.find((f) => f.id === e.target.value) || PROP_CATALOG[0];
+          const plan = firm.plans[0];
+          const sizeId = inferClosestSizeId(plan, acc ? acc.balance : 50000);
+          applyCatalogUpdate(firm.id, plan.id, sizeId, cur.phase);
+        });
+      }
+
+      if (planSelEl) {
+        planSelEl.addEventListener('change', (e) => {
+          const acc = getActiveAccount();
+          const cur = getAccountPropConfig(acc ? acc.name : 'default', acc ? acc.balance : 50000);
+          const firm = PROP_CATALOG.find((f) => f.id === cur.firmId) || PROP_CATALOG[0];
+          const plan = firm.plans.find((p) => p.id === e.target.value) || firm.plans[0];
+          const sizeId = plan.sizes.some((s) => s.id === cur.sizeId) ? cur.sizeId : inferClosestSizeId(plan, acc ? acc.balance : 50000);
+          applyCatalogUpdate(firm.id, plan.id, sizeId, cur.phase);
+        });
+      }
+
+      if (sizeSelEl) {
+        sizeSelEl.addEventListener('change', (e) => {
+          const acc = getActiveAccount();
+          const cur = getAccountPropConfig(acc ? acc.name : 'default', acc ? acc.balance : 50000);
+          applyCatalogUpdate(cur.firmId, cur.planId, e.target.value, cur.phase);
         });
       }
 
@@ -1678,7 +1908,7 @@
         el.addEventListener('change', () => {
           const acc = getActiveAccount();
           const accKey = acc ? acc.name : 'default';
-          const cur = getAccountPropConfig(accKey);
+          const cur = getAccountPropConfig(accKey, acc ? acc.balance : 50000);
           cur.ddType = document.getElementById('fundingDdTypeSelect').value;
           cur.target = Math.max(0, Number(document.getElementById('fundingTargetInput').value || 0));
           cur.drawdown = Math.max(100, Number(document.getElementById('fundingDdInput').value || 2000));
