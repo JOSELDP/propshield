@@ -60,12 +60,12 @@
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
   <!-- Auth / Profile Modal -->
-  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="glass-card rounded-3xl w-full max-w-lg p-6 relative border border-emerald-500/25">
-      <button id="closeAuthModalBtn" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center text-sm">✕</button>
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div id="authModalCard" class="glass-card rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-y-auto relative border border-emerald-500/25 shadow-2xl shadow-black/80">
+      <button id="closeAuthModalBtn" type="button" class="absolute top-4 right-4 z-10 w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-sm transition-all">✕</button>
 
       <!-- Logged Out View -->
-      <div id="authLoggedOutView" class="space-y-4">
+      <div id="authLoggedOutView" class="p-6 max-w-md mx-auto space-y-4">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/25 to-blue-500/25 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -82,6 +82,7 @@
         </div>
 
         <div id="authErrorBox" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs"></div>
+        <div id="authInfoBox" class="hidden p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 text-xs"></div>
 
         <form id="authForm" class="space-y-3">
           <div id="authNameRow" class="hidden">
@@ -93,63 +94,130 @@
             <input id="authEmailInput" type="email" required placeholder="tu@correo.com" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:border-emerald-500 outline-none" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Contraseña (mín. 6 caracteres)</label>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-[11px] font-semibold text-slate-400">Contraseña (mín. 6 caracteres)</label>
+              <button id="forgotPassBtn" type="button" class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 transition-colors">¿Olvidaste tu contraseña?</button>
+            </div>
             <input id="authPassInput" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:border-emerald-500 outline-none" />
           </div>
           <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl btn-propshield text-slate-950 font-bold text-sm">Iniciar Sesión</button>
         </form>
       </div>
 
-      <!-- Logged In Profile View -->
-      <div id="authLoggedInView" class="hidden space-y-4">
-        <div class="flex items-center gap-3.5">
-          <div id="profileModalAvatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-blue-600 flex items-center justify-center text-white font-extrabold text-lg shadow-lg">PS</div>
-          <div class="min-w-0 flex-1">
-            <h3 id="profileHeaderName" class="text-lg font-bold text-white truncate">Trader</h3>
-            <p id="profileEmailText" class="text-xs text-slate-400 truncate">correo@ejemplo.com</p>
-            <span id="profilePlanBadge" class="inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Plan Activo</span>
+      <!-- Logged In Profile View (Pro Redesign) -->
+      <div id="authLoggedInView" class="hidden">
+        <!-- Header Banner -->
+        <div class="bg-gradient-to-r from-emerald-500/20 via-cyan-500/10 to-blue-600/20 border-b border-white/10 p-6">
+          <div class="flex items-center gap-2 text-[11px] font-semibold text-emerald-300/90 mb-3">
+            <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>PropShield · Perfil de Usuario</span>
+          </div>
+          <div class="flex items-center gap-4 flex-wrap">
+            <div id="profileModalAvatar" class="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 to-blue-500 flex items-center justify-center text-slate-950 font-extrabold text-2xl shadow-lg shadow-emerald-500/20 shrink-0">PS</div>
+            <div class="min-w-0 flex-1">
+              <h3 id="profileHeaderName" class="text-xl font-extrabold text-white truncate">Trader</h3>
+              <p id="profileEmailText" class="text-xs text-slate-300 truncate mt-0.5">correo@ejemplo.com</p>
+              <div class="flex items-center gap-2.5 mt-2 flex-wrap">
+                <span id="profilePlanBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">Plan Pro · Activo</span>
+                <span id="profilePlanExpText" class="text-[11px] text-slate-400"></span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div class="glass-tile rounded-2xl p-3">
-            <p class="text-[11px] text-slate-400">Trades Registrados</p>
-            <p id="profileStatTrades" class="text-lg font-bold text-white mt-0.5">0</p>
-          </div>
-          <div class="glass-tile rounded-2xl p-3">
-            <p class="text-[11px] text-slate-400">Cuentas Protegidas</p>
-            <p id="profileStatProtected" class="text-lg font-bold text-emerald-400 mt-0.5">0</p>
-          </div>
-          <div class="glass-tile rounded-2xl p-3">
-            <p class="text-[11px] text-slate-400">Candado Diario</p>
-            <p id="profileStatLock" class="text-sm font-bold text-cyan-300 mt-1">Listo</p>
-          </div>
-          <div class="glass-tile rounded-2xl p-3">
-            <p class="text-[11px] text-slate-400">Multas Pendientes</p>
-            <p id="profileStatPenalty" class="text-lg font-bold text-emerald-400 mt-0.5">$0 USD</p>
-          </div>
-        </div>
+        <!-- Body: 2 Columns -->
+        <div class="p-6 space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+            <!-- Left Column: KPIs + Display Name -->
+            <div class="md:col-span-5 space-y-4">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="glass-tile rounded-2xl p-3.5 border border-white/10">
+                  <div class="flex items-center justify-between">
+                    <p class="text-[11px] text-slate-400">Trades</p>
+                    <span class="text-emerald-400 text-xs">✓</span>
+                  </div>
+                  <p id="profileStatTrades" class="text-xl font-extrabold text-white mono mt-1">0</p>
+                  <p class="text-[10px] text-slate-500">Registrados</p>
+                </div>
+                <div class="glass-tile rounded-2xl p-3.5 border border-white/10">
+                  <div class="flex items-center justify-between">
+                    <p class="text-[11px] text-slate-400">Protegidas</p>
+                    <span class="text-blue-400 text-xs">🛡</span>
+                  </div>
+                  <p id="profileStatProtected" class="text-xl font-extrabold text-emerald-400 mono mt-1">0</p>
+                  <p class="text-[10px] text-slate-500">Cuentas NT8</p>
+                </div>
+                <div class="glass-tile rounded-2xl p-3.5 border border-white/10">
+                  <div class="flex items-center justify-between">
+                    <p class="text-[11px] text-slate-400">Candado</p>
+                    <span class="text-cyan-400 text-xs">🔒</span>
+                  </div>
+                  <p id="profileStatLock" class="text-sm font-extrabold text-cyan-300 mt-1.5">Listo</p>
+                  <p class="text-[10px] text-slate-500">Bloqueo diario</p>
+                </div>
+                <div class="glass-tile rounded-2xl p-3.5 border border-white/10">
+                  <div class="flex items-center justify-between">
+                    <p class="text-[11px] text-slate-400">Multas</p>
+                    <span class="text-emerald-400 text-xs">$</span>
+                  </div>
+                  <p id="profileStatPenalty" class="text-xl font-extrabold text-emerald-400 mono mt-1">$0 USD</p>
+                  <p class="text-[10px] text-slate-500">Pendientes</p>
+                </div>
+              </div>
 
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-400 mb-1">Nombre para Mostrar</label>
-          <div class="flex gap-2">
-            <input id="profileNameInput" type="text" class="flex-1 px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs focus:border-emerald-500 outline-none" />
-            <button id="saveProfileNameBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Guardar</button>
-          </div>
-        </div>
+              <div class="glass-tile rounded-2xl p-4 border border-white/10 space-y-2">
+                <label class="block text-xs font-bold text-white">Nombre para Mostrar</label>
+                <div class="flex gap-2">
+                  <input id="profileNameInput" type="text" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs focus:border-emerald-500 outline-none" />
+                  <button id="saveProfileNameBtn" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:opacity-95 text-slate-950 text-xs font-extrabold shrink-0">Guardar</button>
+                </div>
+              </div>
+            </div>
 
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-400 mb-1">Token de Sincronización NinjaTrader 8</label>
-          <div class="flex gap-2">
-            <input id="profileTokenInput" type="text" readonly class="flex-1 px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-emerald-300 mono text-xs" />
-            <button id="copyProfileTokenBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium">Copiar</button>
-            <button id="regenTokenBtn" type="button" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs">Regenerar</button>
-          </div>
-        </div>
+            <!-- Right Column: Change Email & Change Password -->
+            <div class="md:col-span-7 space-y-4">
+              <div class="glass-tile rounded-2xl p-4 border border-white/10 space-y-2.5">
+                <div>
+                  <h4 class="text-xs font-bold text-white">Cambiar Correo Electrónico</h4>
+                  <p class="text-[10px] text-slate-400">Recibirás un enlace de confirmación en tu nuevo correo.</p>
+                </div>
+                <div class="flex gap-2">
+                  <input id="profileNewEmailInput" type="email" placeholder="nuevo@correo.com" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs focus:border-emerald-500 outline-none" />
+                  <button id="updateEmailBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-white text-xs font-bold shrink-0">Actualizar Correo</button>
+                </div>
+              </div>
 
-        <div class="flex items-center justify-between pt-2 border-t border-white/10">
-          <button id="logoutBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold">Cerrar Sesión</button>
-          <button id="closeProfileDoneBtn" type="button" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold">Listo</button>
+              <div class="glass-tile rounded-2xl p-4 border border-white/10 space-y-2.5">
+                <div>
+                  <h4 class="text-xs font-bold text-white">Cambiar Contraseña</h4>
+                  <p class="text-[10px] text-slate-400">Mínimo 6 caracteres para proteger tu cuenta.</p>
+                </div>
+                <div class="space-y-2">
+                  <input id="profileNewPassInput" type="password" minlength="6" placeholder="Nueva contraseña" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs focus:border-emerald-500 outline-none" />
+                  <div class="flex gap-2">
+                    <input id="profileConfirmPassInput" type="password" minlength="6" placeholder="Confirmar contraseña" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs focus:border-emerald-500 outline-none" />
+                    <button id="updatePassBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shrink-0">Actualizar Clave</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Bar: NT8 Token + Logout -->
+          <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex-1 min-w-0">
+              <label class="block text-[10px] font-semibold text-slate-400 mb-1">Token de Sincronización NinjaTrader 8</label>
+              <div class="flex gap-2">
+                <input id="profileTokenInput" type="text" readonly class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-emerald-300 mono text-xs" />
+                <button id="copyProfileTokenBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium shrink-0">Copiar</button>
+                <button id="regenTokenBtn" type="button" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs shrink-0">Regenerar</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 sm:self-end">
+              <button id="logoutBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-bold">Cerrar Sesión</button>
+              <button id="closeProfileDoneBtn" type="button" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold">Cerrar</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -2204,6 +2272,8 @@
           document.getElementById('profileModalAvatar').textContent = initials;
           document.getElementById('profileHeaderName').textContent = disp;
           document.getElementById('profileEmailText').textContent = currentProfileAccount.email || '';
+          const newEmEl = document.getElementById('profileNewEmailInput');
+          if (newEmEl) newEmEl.value = currentProfileAccount.email || '';
           document.getElementById('profileNameInput').value = disp;
           document.getElementById('profileTokenInput').value = currentProfileAccount.sync_token || '';
           document.getElementById('profileStatTrades').textContent = String(state.trades.length);
@@ -2237,6 +2307,15 @@
           document.getElementById('plansTimerBadge').textContent = subscriptionActive ? (isTrial ? `${minsLeft} min` : 'ACTIVO') : 'EXPIRADO';
 
           const expTxt = expDate ? expDate.toLocaleString('es-CO') : 'Sin límite';
+          const profBadge = document.getElementById('profilePlanBadge');
+          const profExpEl = document.getElementById('profilePlanExpText');
+          if (profBadge) {
+            profBadge.textContent = subscriptionActive ? (isTrial ? 'Prueba 1 Hora · Activa' : 'Plan Pro · Activo') : 'Licencia Vencida';
+            profBadge.className = subscriptionActive
+              ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+              : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/40';
+          }
+          if (profExpEl) profExpEl.textContent = expDate ? `Vence: ${expDate.toLocaleDateString('es-CO', { year: 'numeric', month: 'short', day: 'numeric' })}` : '';
           document.getElementById('brokerSubStatus').textContent = `${(currentProfileAccount.plan || 'trial').toUpperCase()} · Vence: ${expTxt}`;
 
           const hasPen = Boolean(currentProfileAccount.penalty_due);
@@ -2392,13 +2471,45 @@
       const authErrorBox = document.getElementById('authErrorBox');
       let authIsReg = false;
 
+      const authInfoBox = document.getElementById('authInfoBox');
+      const forgotPassBtn = document.getElementById('forgotPassBtn');
+
       function setAuthMode(reg) {
         authIsReg = reg;
         authNameRow.classList.toggle('hidden', !reg);
+        if (forgotPassBtn) forgotPassBtn.classList.toggle('hidden', reg);
         authSubmitBtn.textContent = reg ? 'Crear Cuenta y Generar Token' : 'Iniciar Sesión';
         document.getElementById('authModeLoginBtn').className = !reg ? 'py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950' : 'py-2 rounded-lg text-xs font-bold text-slate-300';
         document.getElementById('authModeRegisterBtn').className = reg ? 'py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950' : 'py-2 rounded-lg text-xs font-bold text-slate-300';
         authErrorBox.classList.add('hidden');
+        if (authInfoBox) authInfoBox.classList.add('hidden');
+      }
+
+      if (forgotPassBtn) {
+        forgotPassBtn.addEventListener('click', async () => {
+          if (!sbClient) return;
+          authErrorBox.classList.add('hidden');
+          if (authInfoBox) authInfoBox.classList.add('hidden');
+          const email = document.getElementById('authEmailInput').value.trim();
+          if (!email) {
+            authErrorBox.textContent = 'Escribe tu correo electrónico arriba para enviarte el enlace de recuperación.';
+            authErrorBox.classList.remove('hidden');
+            return;
+          }
+          try {
+            const redirectTo = window.location.origin + window.location.pathname;
+            const { error } = await sbClient.auth.resetPasswordForEmail(email, { redirectTo });
+            if (error) throw error;
+            if (authInfoBox) {
+              authInfoBox.textContent = `Enviamos un enlace de recuperación a ${email}. Revisa tu bandeja o spam.`;
+              authInfoBox.classList.remove('hidden');
+            }
+            showToast('Correo de recuperación enviado.', 'success');
+          } catch (err) {
+            authErrorBox.textContent = err.message || 'No se pudo enviar el correo de recuperación.';
+            authErrorBox.classList.remove('hidden');
+          }
+        });
       }
 
       document.getElementById('openAuthBtn').addEventListener('click', () => authModal.classList.remove('hidden'));
@@ -2447,6 +2558,72 @@
         const data = await res.json();
         if (data.account) { currentProfileAccount = data.account; updateAuthUI(); showToast('Nombre actualizado.', 'success'); }
       });
+
+      const updateEmailBtn = document.getElementById('updateEmailBtn');
+      if (updateEmailBtn) {
+        updateEmailBtn.addEventListener('click', async () => {
+          if (!sbClient || !currentAuthSession) return;
+          const newEmail = document.getElementById('profileNewEmailInput').value.trim();
+          if (!newEmail || !newEmail.includes('@')) {
+            showToast('Escribe un correo electrónico válido.', 'error');
+            return;
+          }
+          if (currentProfileAccount && newEmail === currentProfileAccount.email) {
+            showToast('Ese ya es tu correo actual.', 'info');
+            return;
+          }
+          updateEmailBtn.disabled = true;
+          try {
+            const { error } = await sbClient.auth.updateUser({ email: newEmail });
+            if (error) throw error;
+            showToast(`Te enviamos un correo de confirmación a ${newEmail} para completar el cambio.`, 'success');
+          } catch (err) {
+            showToast(err.message || 'No se pudo actualizar el correo.', 'error');
+          } finally {
+            updateEmailBtn.disabled = false;
+          }
+        });
+      }
+
+      const updatePassBtn = document.getElementById('updatePassBtn');
+      if (updatePassBtn) {
+        updatePassBtn.addEventListener('click', async () => {
+          if (!sbClient || !currentAuthSession) return;
+          const p1 = document.getElementById('profileNewPassInput').value;
+          const p2 = document.getElementById('profileConfirmPassInput').value;
+          if (!p1 || p1.length < 6) {
+            showToast('La nueva contraseña debe tener al menos 6 caracteres.', 'error');
+            return;
+          }
+          if (p1 !== p2) {
+            showToast('Las contraseñas no coinciden.', 'error');
+            return;
+          }
+          updatePassBtn.disabled = true;
+          try {
+            const { error } = await sbClient.auth.updateUser({ password: p1 });
+            if (error) throw error;
+            document.getElementById('profileNewPassInput').value = '';
+            document.getElementById('profileConfirmPassInput').value = '';
+            showToast('Contraseña actualizada correctamente.', 'success');
+          } catch (err) {
+            showToast(err.message || 'No se pudo actualizar la contraseña.', 'error');
+          } finally {
+            updatePassBtn.disabled = false;
+          }
+        });
+      }
+
+      if (sbClient) {
+        sbClient.auth.onAuthStateChange((event, session) => {
+          if (event === 'PASSWORD_RECOVERY' && session) {
+            syncAuthenticatedUser(session, false).then(() => {
+              authModal.classList.remove('hidden');
+              showToast('Ingresa y confirma tu nueva contraseña en el panel derecho.', 'info');
+            });
+          }
+        });
+      }
 
       document.getElementById('regenTokenBtn').addEventListener('click', async () => {
         if (!currentAuthSession) return;
