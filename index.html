@@ -455,11 +455,12 @@
 
         <!-- ==================== TAB 2: PRUEBAS DE FONDEO ==================== -->
         <section id="tabFunding" class="hidden space-y-6">
+          <!-- Carrusel de Cuentas Reales Conectadas -->
           <div class="glass-card rounded-3xl p-5 space-y-4">
             <div class="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h3 class="text-base font-bold text-white">Plantillas de Pruebas de Fondeo</h3>
-                <p class="text-xs text-slate-400">Elige una firma para aplicar sus reglas a la cuenta activa (<span id="fundingActiveAccName" class="text-emerald-300 font-semibold">Ninguna</span>)</p>
+                <h3 class="text-base font-bold text-white">Tus Cuentas de Fondeo (NinjaTrader 8)</h3>
+                <p class="text-xs text-slate-400">Selecciona una cuenta real, su fase (Evaluación o Fondeada) y su fondeadora (<span id="fundingActiveAccName" class="text-emerald-300 font-semibold">Sin cuenta</span>)</p>
               </div>
               <div class="flex items-center gap-2">
                 <button id="tplCarouselPrev" type="button" class="w-8 h-8 rounded-xl glass-tile hover:border-emerald-500/40 text-white flex items-center justify-center">‹</button>
@@ -470,61 +471,143 @@
             <div id="propTemplateCarousel" class="flex gap-4 overflow-x-auto no-scrollbar scroll-smooth py-1"></div>
           </div>
 
-          <!-- Independent Funding Risk Manager -->
-          <div class="glass-card rounded-3xl p-5 space-y-4">
-            <div class="flex items-center justify-between flex-wrap gap-3">
-              <div>
-                <h3 class="text-base font-bold text-white">Gestor de Riesgo de Fondeo</h3>
-                <p class="text-xs text-slate-400">Seguimiento independiente de drawdown, meta de pase y consistencia</p>
+          <!-- Configuración de Fondeadora + Progreso Real + Bloqueador -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Izquierda: Config de Fondeadora y Métricas en Vivo -->
+            <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-5">
+              <div class="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <h3 id="fundingConfigTitle" class="text-base font-bold text-white">Configuración y Progreso</h3>
+                  <p class="text-xs text-slate-400">Calculado con el balance y P&L real de la cuenta seleccionada</p>
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer glass-tile px-3 py-1.5 rounded-xl">
+                  <input id="survivalModeToggle" type="checkbox" class="accent-emerald-500 w-4 h-4" />
+                  <span class="text-[11px] font-semibold text-white">Supervivencia (-50% riesgo)</span>
+                </label>
               </div>
-              <label class="inline-flex items-center gap-2.5 cursor-pointer glass-tile px-3.5 py-2 rounded-xl">
-                <input id="survivalModeToggle" type="checkbox" class="accent-emerald-500 w-4 h-4" />
-                <span class="text-xs font-semibold text-white">Modo Supervivencia (-50% riesgo)</span>
-              </label>
+
+              <!-- Selector de Fase: Evaluación vs Fondeada -->
+              <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-black/50 border border-white/10">
+                <button id="phaseEvalBtn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all bg-blue-500/20 text-blue-200 border border-blue-400/40">
+                  🎯 Evaluación (Prueba)
+                </button>
+                <button id="phaseFundedBtn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white border border-transparent">
+                  🏆 Fondeada / Live (Pasada)
+                </button>
+              </div>
+
+              <!-- Selectores vinculados a esta cuenta -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">Fondeadora y Plan (NT8 Tradovate / Rithmic)</label>
+                  <select id="fundingFirmSelect" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs font-bold"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">Tipo de Drawdown</label>
+                  <select id="fundingDdTypeSelect" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white text-xs font-bold">
+                    <option value="Intraday Trailing">Intraday Trailing (En vivo)</option>
+                    <option value="EOD Drawdown">EOD Drawdown (Fin de día)</option>
+                    <option value="Static Drawdown">Static Drawdown (Fijo)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Nota de reglas oficiales de la fondeadora para la fase activa -->
+              <div id="fundingFirmNoteBox" class="rounded-2xl bg-emerald-500/5 border border-emerald-500/20 px-3.5 py-2.5 text-[11px] text-slate-300 flex flex-wrap items-center justify-between gap-2">
+                <span id="fundingFirmNoteText">Reglas verificadas 2026</span>
+                <span id="fundingFirmConnBadge" class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-semibold text-cyan-300">Tradovate · Rithmic</span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-3">
+                <div>
+                  <label id="fundingTargetLabel" class="block text-[11px] font-semibold text-slate-400 mb-1">Meta para Pasar ($)</label>
+                  <input id="fundingTargetInput" type="number" min="0" step="100" value="3000" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white mono text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">Drawdown ($)</label>
+                  <input id="fundingDdInput" type="number" min="100" step="100" value="2500" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white mono text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">Consistencia (%)</label>
+                  <input id="fundingConsInput" type="number" min="0" max="100" step="5" value="50" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-white mono text-xs font-bold" />
+                </div>
+              </div>
+
+              <!-- Medidores en Vivo -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="glass-tile rounded-2xl p-4 space-y-2">
+                  <div class="flex justify-between items-center">
+                    <span id="fundTargetCardTitle" class="text-xs font-semibold text-slate-300">Progreso para Pasar</span>
+                    <span id="fundTargetPct" class="text-xs font-bold text-emerald-400 mono">0%</span>
+                  </div>
+                  <p id="fundTargetAmount" class="text-lg font-extrabold text-white mono">$0 / $3,000</p>
+                  <div class="h-2 rounded-full bg-black/60 overflow-hidden">
+                    <div id="fundTargetBar" class="h-full bg-gradient-to-r from-emerald-500 to-blue-500 transition-all" style="width: 0%"></div>
+                  </div>
+                  <p id="fundTargetSub" class="text-[11px] text-slate-400">Faltan $3,000 para pasar</p>
+                </div>
+
+                <div class="glass-tile rounded-2xl p-4 space-y-2">
+                  <div class="flex justify-between items-center">
+                    <span class="text-xs font-semibold text-slate-300">Drawdown Disponible</span>
+                    <span id="fundDdType" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300">Intraday Trailing</span>
+                  </div>
+                  <p id="fundDdAmount" class="text-lg font-extrabold text-white mono">$2,500 / $2,500</p>
+                  <div class="h-2 rounded-full bg-black/60 overflow-hidden">
+                    <div id="fundDdBar" class="h-full bg-emerald-500 transition-all" style="width: 100%"></div>
+                  </div>
+                  <p id="fundDdSub" class="text-[11px] text-slate-400">Colchón restante antes de perder la cuenta</p>
+                </div>
+
+                <div class="glass-tile rounded-2xl p-4 space-y-1.5 sm:col-span-2">
+                  <div class="flex justify-between items-center">
+                    <span id="fundConsCardTitle" class="text-xs font-semibold text-slate-300">Regla de Consistencia</span>
+                    <span id="fundConsLimitBadge" class="text-[11px] font-semibold text-emerald-300">Máx 50% / día</span>
+                  </div>
+                  <div class="flex items-baseline justify-between gap-2">
+                    <p id="fundConsValue" class="text-lg font-extrabold text-white mono">0.0% usado</p>
+                    <p id="fundConsMaxToday" class="text-xs font-bold text-cyan-300 mono">Tope hoy: $1,500</p>
+                  </div>
+                  <p id="fundConsSub" class="text-[11px] text-slate-400">Mejor día vs ganancia acumulada; protege tu ganancia diaria para no retrasar tu pase o retiro.</p>
+                </div>
+              </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="glass-tile rounded-2xl p-4 space-y-2.5">
-                <div class="flex justify-between items-center">
-                  <span class="text-xs font-semibold text-slate-300">Progreso Meta de Pase</span>
-                  <span id="fundTargetPct" class="text-xs font-bold text-emerald-400 mono">0%</span>
+            <!-- Derecha: Bloqueador Integrado de Prueba de Fondeo -->
+            <div class="lg:col-span-5 glass-card rounded-3xl p-5 flex flex-col justify-between space-y-5 border border-emerald-500/25">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 id="fundBlockerTitle" class="text-base font-bold text-white">Bloqueador de Fondeo</h3>
+                    <p class="text-xs text-slate-400">Freno automático directo en NinjaTrader 8</p>
+                  </div>
+                  <span id="fundSurvivalBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">Normal</span>
                 </div>
-                <p id="fundTargetAmount" class="text-xl font-extrabold text-white mono">$0 / $3,000</p>
-                <div class="h-2 rounded-full bg-black/60 overflow-hidden">
-                  <div id="fundTargetBar" class="h-full bg-gradient-to-r from-emerald-500 to-blue-500 transition-all" style="width: 0%"></div>
+
+                <div class="glass-tile rounded-2xl p-4 space-y-1">
+                  <span class="text-[11px] text-slate-400">Riesgo diario sugerido según tu drawdown</span>
+                  <p id="fundRecRisk" class="text-xl font-extrabold text-emerald-400 mono">$500 / día</p>
                 </div>
-                <p id="fundTargetSub" class="text-[11px] text-slate-400">Faltan $3,000 para pasar la evaluación</p>
+
+                <div class="space-y-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Pérdida Máxima Hoy ($)</label>
+                    <input id="fundLockLossInput" type="number" min="50" step="25" value="500" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white mono text-sm font-bold" />
+                  </div>
+                  <div>
+                    <label id="fundLockTargetLabel" class="block text-[11px] font-semibold text-slate-300 mb-1">Meta Máxima Hoy por Consistencia ($)</label>
+                    <input id="fundLockTargetInput" type="number" min="50" step="25" value="1500" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white mono text-sm font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Máximo de Trades Hoy</label>
+                    <input id="fundLockMaxTradesInput" type="number" min="1" max="50" value="4" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white mono text-sm font-bold" />
+                  </div>
+                </div>
               </div>
 
-              <div class="glass-tile rounded-2xl p-4 space-y-2.5">
-                <div class="flex justify-between items-center">
-                  <span class="text-xs font-semibold text-slate-300">Drawdown Restante</span>
-                  <span id="fundDdType" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300">Intraday Trailing</span>
-                </div>
-                <p id="fundDdAmount" class="text-xl font-extrabold text-white mono">$2,500 / $2,500</p>
-                <div class="h-2 rounded-full bg-black/60 overflow-hidden">
-                  <div id="fundDdBar" class="h-full bg-emerald-500 transition-all" style="width: 100%"></div>
-                </div>
-                <p id="fundDdSub" class="text-[11px] text-slate-400">Colchón disponible sin tocar piso</p>
-              </div>
-
-              <div class="glass-tile rounded-2xl p-4 space-y-2.5">
-                <div class="flex justify-between items-center">
-                  <span class="text-xs font-semibold text-slate-300">Regla de Consistencia</span>
-                  <span id="fundConsLimitBadge" class="text-[11px] font-semibold text-slate-400">Máx 30% / día</span>
-                </div>
-                <p id="fundConsValue" class="text-xl font-extrabold text-white mono">0.0%</p>
-                <p id="fundConsSub" class="text-[11px] text-slate-400">Mejor día vs ganancia total acumulada</p>
-              </div>
-
-              <div class="glass-tile rounded-2xl p-4 space-y-2.5">
-                <div class="flex justify-between items-center">
-                  <span class="text-xs font-semibold text-slate-300">Riesgo Diario Recomendado</span>
-                  <span id="fundSurvivalBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Normal</span>
-                </div>
-                <p id="fundRecRisk" class="text-xl font-extrabold text-emerald-400 mono">$500 / día</p>
-                <p class="text-[11px] text-slate-400">Calculado para aguantar al menos 5 días negativos seguidos</p>
-              </div>
+              <button id="fundActivateLockBtn" type="button" class="w-full py-3.5 rounded-2xl btn-propshield text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-950/50">
+                Activar Bloqueo de Fondeo en NT8
+              </button>
             </div>
           </div>
         </section>
@@ -799,11 +882,209 @@
 
       const EMOTION_TAGS = ['Según el plan', 'FOMO', 'Venganza', 'Sobreapalancado', 'Impaciencia'];
       const PROP_TEMPLATES = [
-        { id: 'apex50', name: 'Apex 50K', firm: 'Apex Trader Funding', target: 3000, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 30, dailyLimit: 500, dailyTarget: 600 },
-        { id: 'lucid50', name: 'Lucid 50K', firm: 'Lucid Trading', target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, dailyLimit: 500, dailyTarget: 750 },
-        { id: 'funded50', name: 'FundedNext 50K', firm: 'FundedNext Futures', target: 3000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 40, dailyLimit: 600, dailyTarget: 750 },
-        { id: 'bulenox50', name: 'Bulenox 50K', firm: 'Bulenox', target: 3000, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 40, dailyLimit: 500, dailyTarget: 600 },
-        { id: 'personal', name: 'Cuenta Personal', firm: 'Capital Propio', target: 5000, drawdown: 2500, ddType: 'Personalizado', consistency: 100, dailyLimit: 400, dailyTarget: 600 },
+        // --- MYFUNDEDFUTURES (MFFU) ---
+        {
+          id: 'mffu_rapid_intraday_50', name: 'MFFU Rapid Intraday 50K', firm: 'MyFundedFutures', conn: 'Tradovate',
+          eval: { target: 3000, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 50, note: 'Eval Rapid Intraday: 6% meta ($3,000), mín. 2 días, consistencia 50%.' },
+          funded: { target: 2100, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 100, note: 'Fondeada Rapid: Sin consistencia, colchón $2,100 (lock +$100), split 90/10.' }
+        },
+        {
+          id: 'mffu_rapid_eod_50', name: 'MFFU Rapid EOD 50K', firm: 'MyFundedFutures', conn: 'Tradovate',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 30, note: 'Eval Rapid EOD: 6% meta ($3,000), mín. 4 días, consistencia 30%.' },
+          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Rapid EOD: Sin consistencia, colchón $2,100 (lock +$100), split 90/10.' }
+        },
+        {
+          id: 'mffu_pro_50', name: 'MFFU Pro 50K', firm: 'MyFundedFutures', conn: 'Tradovate',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'Eval Pro 50K: 6% meta ($3,000), mín. 2 días, consistencia 50% (One-Day: sin límite).' },
+          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 50K: Sin consistencia, colchón $2,100, retiros cada 14 días (80/20).' }
+        },
+        {
+          id: 'mffu_pro_100', name: 'MFFU Pro 100K', firm: 'MyFundedFutures', conn: 'Tradovate',
+          eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 50, note: 'Eval Pro 100K: 6% meta ($6,000), MLL $3,000 EOD, consistencia 50%.' },
+          funded: { target: 3100, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 100K: Sin consistencia, colchón $3,100, split 80/20.' }
+        },
+        {
+          id: 'mffu_pro_150', name: 'MFFU Pro 150K', firm: 'MyFundedFutures', conn: 'Tradovate',
+          eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 50, note: 'Eval Pro 150K: 6% meta ($9,000), MLL $4,500 EOD, consistencia 50%.' },
+          funded: { target: 4600, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Pro 150K: Sin consistencia, colchón $4,600, split 80/20.' }
+        },
+        {
+          id: 'mffu_builder_50', name: 'MFFU Builder 50K', firm: 'MyFundedFutures', conn: 'Tradovate',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Builder 50K: 1 día mínimo, SIN regla de consistencia en evaluación.' },
+          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'Fondeada Builder 50K: Consistencia 50% por ciclo de retiro, colchón $2,100 (80/20).' }
+        },
+        {
+          id: 'mffu_builder_100', name: 'MFFU Builder 100K', firm: 'MyFundedFutures', conn: 'Tradovate',
+          eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Builder 100K: 1 día mínimo, SIN regla de consistencia en evaluación.' },
+          funded: { target: 3100, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 50, note: 'Fondeada Builder 100K: Consistencia 50% por ciclo de retiro, colchón $3,100 (80/20).' }
+        },
+        {
+          id: 'mffu_signature_20', name: 'MFFU Signature 20K (Static)', firm: 'MyFundedFutures', conn: 'Tradovate',
+          eval: { target: 2000, drawdown: 1000, ddType: 'Static Drawdown', consistency: 100, note: 'Eval Signature 20K: Drawdown Estático $1,000, sin consistencia ni días mínimos.' },
+          funded: { target: 250, drawdown: 1000, ddType: 'Static Drawdown', consistency: 100, note: 'Fondeada Signature 20K: Sin colchón obligatorio, retiro mín. $250 (80/20).' }
+        },
+
+        // --- APEX TRADER FUNDING ---
+        {
+          id: 'apex_eod_50', name: 'Apex 50K (EOD)', firm: 'Apex Trader Funding', conn: 'Rithmic · Tradovate',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Apex 50K EOD: Sin regla de consistencia, máx. 30 días calendario.' },
+          funded: { target: 2600, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'PA Apex 50K EOD: Consistencia 50%, Safety Net $2,600, 5 días de $250+ (100% split).' }
+        },
+        {
+          id: 'apex_intraday_50', name: 'Apex 50K (Intraday)', firm: 'Apex Trader Funding', conn: 'Rithmic · Tradovate',
+          eval: { target: 3000, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 50K Intraday: Sin regla de consistencia, trailing en tiempo real.' },
+          funded: { target: 2600, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 50, note: 'PA Apex 50K Intraday: Consistencia 50%, Safety Net $2,600, 5 días de $200+.' }
+        },
+        {
+          id: 'apex_100', name: 'Apex 100K (Intraday)', firm: 'Apex Trader Funding', conn: 'Rithmic · Tradovate',
+          eval: { target: 6000, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 100K: Meta $6,000, MLL $3,000 Intraday, sin consistencia en eval.' },
+          funded: { target: 3100, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 50, note: 'PA Apex 100K: Consistencia 50%, Safety Net $3,100+, 5 días calificados.' }
+        },
+        {
+          id: 'apex_150', name: 'Apex 150K (Intraday)', firm: 'Apex Trader Funding', conn: 'Rithmic · Tradovate',
+          eval: { target: 9000, drawdown: 5000, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Apex 150K: Meta $9,000, MLL $5,000 Intraday, sin consistencia en eval.' },
+          funded: { target: 5100, drawdown: 5000, ddType: 'Intraday Trailing', consistency: 50, note: 'PA Apex 150K: Consistencia 50%, Safety Net $5,100+, 5 días calificados.' }
+        },
+
+        // --- TOPSTEP ---
+        {
+          id: 'topstep_50', name: 'Topstep Combine 50K', firm: 'Topstep', conn: 'Tradovate · Rithmic',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 55, note: 'Trading Combine 50K: Consistencia 55%, MLL $2,000 EOD (sin límite diario).' },
+          funded: { target: 1500, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'XFA 50K: Elige Standard (5 días $150+, sin %) o Consistency (40%, 3 días).' }
+        },
+        {
+          id: 'topstep_100', name: 'Topstep Combine 100K', firm: 'Topstep', conn: 'Tradovate · Rithmic',
+          eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 55, note: 'Trading Combine 100K: Consistencia 55%, MLL $3,000 EOD.' },
+          funded: { target: 3000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 40, note: 'XFA 100K: Standard (5 días $150+, sin %) o Consistency (40%, 3 días).' }
+        },
+        {
+          id: 'topstep_150', name: 'Topstep Combine 150K', firm: 'Topstep', conn: 'Tradovate · Rithmic',
+          eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 55, note: 'Trading Combine 150K: Consistencia 55%, MLL $4,500 EOD.' },
+          funded: { target: 4500, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 40, note: 'XFA 150K: Standard (5 días $150+, sin %) o Consistency (40%, 3 días).' }
+        },
+
+        // --- TAKE PROFIT TRADER (TPT) ---
+        {
+          id: 'tpt_50', name: 'Take Profit Trader 50K', firm: 'Take Profit Trader', conn: 'Tradovate · Rithmic',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'Test 50K: Consistencia 50%, mín. 3 días, MLL $2,000 EOD.' },
+          funded: { target: 2000, drawdown: 2000, ddType: 'Intraday Trailing', consistency: 100, note: 'PRO 50K: Sin consistencia, colchón $2,000 (retiros diarios arriba del buffer, 80/20).' }
+        },
+        {
+          id: 'tpt_100', name: 'Take Profit Trader 100K', firm: 'Take Profit Trader', conn: 'Tradovate · Rithmic',
+          eval: { target: 6000, drawdown: 3000, ddType: 'EOD Drawdown', consistency: 50, note: 'Test 100K: Consistencia 50%, mín. 3 días, MLL $3,000 EOD.' },
+          funded: { target: 3000, drawdown: 3000, ddType: 'Intraday Trailing', consistency: 100, note: 'PRO 100K: Sin consistencia, colchón $3,000, retiros diarios (80/20).' }
+        },
+        {
+          id: 'tpt_150', name: 'Take Profit Trader 150K', firm: 'Take Profit Trader', conn: 'Tradovate · Rithmic',
+          eval: { target: 9000, drawdown: 4500, ddType: 'EOD Drawdown', consistency: 50, note: 'Test 150K: Consistencia 50%, mín. 3 días, MLL $4,500 EOD.' },
+          funded: { target: 4500, drawdown: 4500, ddType: 'Intraday Trailing', consistency: 100, note: 'PRO 150K: Sin consistencia, colchón $4,500, retiros diarios (80/20).' }
+        },
+
+        // --- TRADEDAY ---
+        {
+          id: 'tradeday_qp_50', name: 'TradeDay QuickPay 50K', firm: 'TradeDay', conn: 'Tradovate · Rithmic',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 30, note: 'Eval QuickPay 50K: Consistencia 30% sobre meta ($900 máx/día).' },
+          funded: { target: 250, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada QuickPay: Sin consistencia ni colchón; retiros desde día 1 (mín. $250).' }
+        },
+        {
+          id: 'tradeday_fp_50', name: 'TradeDay FastPass 50K', firm: 'TradeDay', conn: 'Tradovate · Rithmic',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 45, note: 'Eval FastPass 50K: Consistencia 45% sobre meta ($1,350 máx/día).' },
+          funded: { target: 250, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 45, note: 'Fondeada FastPass: Consistencia 45% sobre ganancia bruta, sin colchón.' }
+        },
+
+        // --- LUCID TRADING ---
+        {
+          id: 'lucid_flex_50', name: 'LucidFlex 50K', firm: 'Lucid Trading', conn: 'Tradovate · Rithmic',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval LucidFlex 50K: EOD MLL $2,000, SIN consistencia en evaluación.' },
+          funded: { target: 1500, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Fondeada LucidFlex: Consistencia 40% para retiros, lock en +$100.' }
+        },
+        {
+          id: 'lucid_pro_50', name: 'LucidPro 50K', firm: 'Lucid Trading', conn: 'Tradovate · Rithmic',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Eval LucidPro 50K: Consistencia 40% (pase en mín. 3 días).' },
+          funded: { target: 1500, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada LucidPro: Sin consistencia en fondeada, MLL lock en +$100.' }
+        },
+        {
+          id: 'lucid_direct_50', name: 'LucidDirect 50K (Instant)', firm: 'Lucid Trading', conn: 'Tradovate · Rithmic',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Directo sin evaluación: aplica reglas de ciclo fondeado desde el día 1.' },
+          funded: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'LucidDirect 50K: Consistencia 20% por ciclo, meta $3,000 1er retiro, mín. 5 días.' }
+        },
+
+        // --- FUNDEDNEXT FUTURES ---
+        {
+          id: 'fn_flex_50', name: 'FundedNext Flex 50K', firm: 'FundedNext Futures', conn: 'Tradovate · Rithmic',
+          eval: { target: 2500, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 40, note: 'Eval Flex 50K: Meta $2,500, MLL $1,500 EOD, consistencia 40%.' },
+          funded: { target: 500, drawdown: 1500, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Flex: Sin consistencia ni colchón, 5 días de $200+, split 95%.' }
+        },
+        {
+          id: 'fn_rapid_pro_50', name: 'FundedNext Rapid Pro 50K', firm: 'FundedNext Futures', conn: 'Tradovate · Rithmic',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Rapid Pro 50K: Meta $3,000, MLL $2,000 EOD, sin consistencia.' },
+          funded: { target: 500, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Fondeada Rapid Pro: Consistencia 40% por ciclo, sin colchón, split 90%.' }
+        },
+        {
+          id: 'fn_rapid_daily_50', name: 'FundedNext Rapid Daily 50K', firm: 'FundedNext Futures', conn: 'Tradovate · Rithmic',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Rapid Daily 50K: Meta $3,000, MLL $2,000 EOD, sin consistencia.' },
+          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Rapid Daily: Sin consistencia, colchón $2,100, retiros diarios (90%).' }
+        },
+        {
+          id: 'fn_direct_50', name: 'FundedNext Direct 50K (Instant)', firm: 'FundedNext Futures', conn: 'Tradovate · Rithmic',
+          eval: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Cuenta Directa (sin eval): aplica reglas de colchón y consistencia perpetua 20%.' },
+          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 20, note: 'Direct 50K: Consistencia perpetua 20%, colchón $2,100, DLL soft $1,000 (90%).' }
+        },
+
+        // --- ALPHA FUTURES ---
+        {
+          id: 'alpha_zero_50', name: 'Alpha Futures Zero 50K', firm: 'Alpha Futures', conn: 'Tradovate',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Zero 50K: Sin consistencia (pase en 1 día posible), MLL $2,000 EOD.' },
+          funded: { target: 1000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Qualified Zero 50K: Consistencia 40%, 5 días de $200+, retiro hasta 50% del profit.' }
+        },
+        {
+          id: 'alpha_std_50', name: 'Alpha Futures Standard 50K', firm: 'Alpha Futures', conn: 'Tradovate',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 50, note: 'Eval Standard 50K: Consistencia 50%, MLL $2,000 EOD.' },
+          funded: { target: 1000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Qualified Standard 50K: Consistencia 40%, 5 días de $200+, split 90%.' }
+        },
+        {
+          id: 'alpha_adv_50', name: 'Alpha Futures Advanced 50K', firm: 'Alpha Futures', conn: 'Tradovate',
+          eval: { target: 3000, drawdown: 1750, ddType: 'EOD Drawdown', consistency: 40, note: 'Eval Advanced 50K: Consistencia 40%, MLL $1,750 EOD.' },
+          funded: { target: 1000, drawdown: 1750, ddType: 'EOD Drawdown', consistency: 100, note: 'Qualified Advanced 50K: Sin consistencia, 5 días de $200+, split 90%.' }
+        },
+
+        // --- BULENOX ---
+        {
+          id: 'bulenox_50_t', name: 'Bulenox 50K (Option 1 Trailing)', firm: 'Bulenox', conn: 'Rithmic · Tradovate',
+          eval: { target: 3000, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 100, note: 'Eval Bulenox 50K Opt 1: Sin consistencia en calificación, trailing intradía.' },
+          funded: { target: 2600, drawdown: 2500, ddType: 'Intraday Trailing', consistency: 20, note: 'Master Bulenox: Consistencia 20% (1er retiro) / 25% (2do) / 30% (3ro+), reserva $2,600.' }
+        },
+        {
+          id: 'bulenox_50_eod', name: 'Bulenox 50K (Option 2 EOD)', firm: 'Bulenox', conn: 'Rithmic · Tradovate',
+          eval: { target: 3000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Bulenox 50K Opt 2: Sin consistencia en calificación, EOD Drawdown.' },
+          funded: { target: 2600, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 35, note: 'Master Momentum: Consistencia 35% por ciclo de retiro, reserva $2,600.' }
+        },
+
+        // --- TRADEIFY ---
+        {
+          id: 'tradeify_select_50', name: 'Tradeify Select 50K', firm: 'Tradeify', conn: 'Tradovate',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 40, note: 'Eval Select 50K: Consistencia 40% (50% con add-on), EOD Drawdown.' },
+          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Fondeada Select: Sin regla de consistencia en retiros.' }
+        },
+        {
+          id: 'tradeify_growth_50', name: 'Tradeify Growth 50K', firm: 'Tradeify', conn: 'Tradovate',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 100, note: 'Eval Growth 50K: Sin consistencia en evaluación.' },
+          funded: { target: 2100, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 35, note: 'Fondeada Growth: Consistencia 35% para retiros.' }
+        },
+
+        // --- BLUSKY ---
+        {
+          id: 'blusky_50', name: 'BluSky 50K (Static / Propel)', firm: 'BluSky', conn: 'Tradovate · Rithmic',
+          eval: { target: 3000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 55, note: 'Eval BluSky: Consistencia 55% (21% en Static Growth).' },
+          funded: { target: 2000, drawdown: 2000, ddType: 'EOD Drawdown', consistency: 34, note: 'BluLive Buffer: Consistencia 34% mientras construyes el colchón.' }
+        },
+
+        // --- CUENTA PERSONAL ---
+        {
+          id: 'personal', name: 'Cuenta Personal / Capital Propio', firm: 'Broker Propio', conn: 'Tradovate · Rithmic · CQG',
+          eval: { target: 5000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio: sin reglas externas de consistencia.' },
+          funded: { target: 5000, drawdown: 2500, ddType: 'EOD Drawdown', consistency: 100, note: 'Capital propio en vivo: configura tu meta de retiro y límite de drawdown.' }
+        },
       ];
 
       function isVisibleNtAccount(name) {
@@ -1124,75 +1405,345 @@
         document.getElementById('telProtectedCount').textContent = String(state.protectedAccounts.length);
       }
 
+      function getPhaseSpec(tpl, phase) {
+        const ph = phase === 'funded' ? 'funded' : 'eval';
+        return tpl[ph] || tpl.eval;
+      }
+
+      function getAccountPropConfig(accName) {
+        const saved = state.propProfiles[accName];
+        if (saved && typeof saved === 'object') {
+          const tpl = PROP_TEMPLATES.find((t) => t.id === saved.tplId) || PROP_TEMPLATES[0];
+          const phase = saved.phase === 'funded' ? 'funded' : 'eval';
+          const spec = getPhaseSpec(tpl, phase);
+          return {
+            tplId: tpl.id,
+            phase,
+            ddType: saved.ddType || spec.ddType,
+            target: saved.target !== undefined ? Number(saved.target) : spec.target,
+            drawdown: saved.drawdown !== undefined ? Number(saved.drawdown) : spec.drawdown,
+            consistency: saved.consistency !== undefined ? Number(saved.consistency) : spec.consistency,
+          };
+        }
+        const tplId = typeof saved === 'string' ? saved : 'mffu_rapid_intraday_50';
+        const tpl = PROP_TEMPLATES.find((t) => t.id === tplId) || PROP_TEMPLATES[0];
+        const spec = getPhaseSpec(tpl, 'eval');
+        return {
+          tplId: tpl.id,
+          phase: 'eval',
+          ddType: spec.ddType,
+          target: spec.target,
+          drawdown: spec.drawdown,
+          consistency: spec.consistency,
+        };
+      }
+
+      function saveAccountPropConfig(accName, cfg) {
+        state.propProfiles[accName] = cfg;
+        try { localStorage.setItem('ps_prop_profiles', JSON.stringify(state.propProfiles)); } catch (e) {}
+      }
+
+      const firmSelEl = document.getElementById('fundingFirmSelect');
+      if (firmSelEl) {
+        const firmsOrder = [];
+        const grouped = {};
+        PROP_TEMPLATES.forEach((t) => {
+          if (!grouped[t.firm]) { grouped[t.firm] = []; firmsOrder.push(t.firm); }
+          grouped[t.firm].push(t);
+        });
+        firmSelEl.innerHTML = firmsOrder.map((firm) =>
+          `<optgroup label="${firm}">${grouped[firm].map((t) => `<option value="${t.id}">${t.name}</option>`).join('')}</optgroup>`
+        ).join('');
+      }
+
+      function applyPhaseButtons(phase) {
+        const evalBtn = document.getElementById('phaseEvalBtn');
+        const fundBtn = document.getElementById('phaseFundedBtn');
+        if (!evalBtn || !fundBtn) return;
+        if (phase === 'funded') {
+          fundBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold transition-all bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+          evalBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white border border-transparent';
+        } else {
+          evalBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold transition-all bg-blue-500/20 text-blue-200 border border-blue-400/40';
+          fundBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white border border-transparent';
+        }
+      }
+
       function renderFundingSection() {
         const acc = getActiveAccount();
         const accKey = acc ? acc.name : 'default';
-        document.getElementById('fundingActiveAccName').textContent = acc ? acc.name : 'Ninguna';
+        document.getElementById('fundingActiveAccName').textContent = acc ? acc.name : 'Sin cuenta conectada';
 
-        const activeTplId = state.propProfiles[accKey] || 'apex50';
         const carousel = document.getElementById('propTemplateCarousel');
-        carousel.innerHTML = PROP_TEMPLATES.map((tpl) => {
-          const selected = tpl.id === activeTplId;
-          return `
-            <button type="button" data-tpl="${tpl.id}" class="tpl-card min-w-[225px] shrink-0 glass-tile rounded-2xl p-4 text-left transition-all border ${selected ? 'border-emerald-400/70 bg-emerald-500/10' : 'border-white/10 hover:border-white/25'}">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-bold text-white">${tpl.name}</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${selected ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/5 text-slate-400'}">${tpl.ddType}</span>
-              </div>
-              <p class="text-[11px] text-slate-400 mt-1">${tpl.firm}</p>
-              <div class="mt-3 space-y-1 text-xs">
-                <div class="flex justify-between"><span class="text-slate-400">Meta:</span><span class="text-white font-semibold mono">$${tpl.target.toLocaleString()}</span></div>
-                <div class="flex justify-between"><span class="text-slate-400">Drawdown:</span><span class="text-white font-semibold mono">$${tpl.drawdown.toLocaleString()}</span></div>
-                <div class="flex justify-between"><span class="text-slate-400">Consistencia:</span><span class="text-emerald-300 font-semibold">${tpl.consistency === 100 ? 'Libre' : tpl.consistency + '%'}</span></div>
-              </div>
-            </button>`;
-        }).join('');
+        if (!state.accounts.length) {
+          carousel.innerHTML = `
+            <div class="w-full py-6 text-center text-xs text-slate-400">
+              Conecta tu NinjaTrader 8 para ver tus cuentas reales aquí y asignarles su fondeadora y fase.
+            </div>`;
+        } else {
+          carousel.innerHTML = state.accounts.map((a) => {
+            const selected = acc && a.name === acc.name;
+            const cfg = getAccountPropConfig(a.name);
+            const tplObj = PROP_TEMPLATES.find((t) => t.id === cfg.tplId) || PROP_TEMPLATES[0];
+            const isLocked = state.lockedAccounts.includes(a.name);
+            const isProt = state.protectedAccounts.includes(a.name);
+            const badge = isLocked
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300">Bloqueada</span>'
+              : isProt
+                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Protegida</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-300">Disponible</span>';
+            const phaseTag = cfg.phase === 'funded'
+              ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">Fondeada</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 text-[10px] font-bold">Evaluación</span>';
+            return `
+              <button type="button" data-facc="${a.name}" class="f-acc-card min-w-[260px] shrink-0 glass-tile rounded-2xl p-4 text-left transition-all border ${selected ? 'border-emerald-400/70 bg-emerald-500/10' : 'border-white/10 hover:border-white/25'}">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-white truncate">${a.name}</span>
+                  ${badge}
+                </div>
+                <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                  ${phaseTag}
+                  <span class="text-[11px] text-slate-300 font-semibold truncate">${tplObj.name}</span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-0.5">${cfg.ddType}</p>
+                <div class="mt-2.5 flex items-baseline justify-between">
+                  <span class="text-base font-extrabold text-white mono">${fmtMoney(a.balance, false)}</span>
+                  <span class="text-xs font-bold mono ${(a.realized + a.unrealized) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(a.realized + a.unrealized)} hoy</span>
+                </div>
+              </button>`;
+          }).join('');
 
-        carousel.querySelectorAll('.tpl-card').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.propProfiles[accKey] = btn.dataset.tpl;
-            try { localStorage.setItem('ps_prop_profiles', JSON.stringify(state.propProfiles)); } catch (e) {}
-            const chosen = PROP_TEMPLATES.find((t) => t.id === btn.dataset.tpl);
-            if (chosen) showToast(`Plantilla ${chosen.name} asignada a ${acc ? acc.name : 'tu perfil'}.`, 'success');
-            renderFundingSection();
+          carousel.querySelectorAll('.f-acc-card').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.selectedAccount = btn.dataset.facc;
+              renderAll();
+            });
           });
-        });
+        }
 
-        const tpl = PROP_TEMPLATES.find((t) => t.id === activeTplId) || PROP_TEMPLATES[0];
+        const cfg = getAccountPropConfig(accKey);
+        const tpl = PROP_TEMPLATES.find((t) => t.id === cfg.tplId) || PROP_TEMPLATES[0];
+        const phase = cfg.phase === 'funded' ? 'funded' : 'eval';
+        const spec = getPhaseSpec(tpl, phase);
+
+        applyPhaseButtons(phase);
+        if (firmSelEl) firmSelEl.value = cfg.tplId;
+        const ddSelEl = document.getElementById('fundingDdTypeSelect');
+        if (ddSelEl) ddSelEl.value = cfg.ddType || spec.ddType;
+        const tInp = document.getElementById('fundingTargetInput');
+        const dInp = document.getElementById('fundingDdInput');
+        const cInp = document.getElementById('fundingConsInput');
+        if (tInp) tInp.value = cfg.target;
+        if (dInp) dInp.value = cfg.drawdown;
+        if (cInp) cInp.value = cfg.consistency;
+
+        // Dynamic labels for Evaluation vs Funded
+        document.getElementById('fundingConfigTitle').textContent = phase === 'funded'
+          ? 'Control de Cuenta Fondeada / Live'
+          : 'Configuración y Progreso de Evaluación';
+        document.getElementById('fundingTargetLabel').textContent = phase === 'funded'
+          ? 'Colchón / Safety Net ($)'
+          : 'Meta para Pasar ($)';
+        document.getElementById('fundTargetCardTitle').textContent = phase === 'funded'
+          ? 'Progreso del Colchón (Retiros)'
+          : 'Progreso para Pasar';
+        document.getElementById('fundConsCardTitle').textContent = phase === 'funded'
+          ? 'Consistencia para Retiro'
+          : 'Consistencia de Evaluación';
+        document.getElementById('fundBlockerTitle').textContent = phase === 'funded'
+          ? 'Bloqueador Cuenta Fondeada'
+          : 'Bloqueador Prueba de Fondeo';
+        document.getElementById('fundingFirmNoteText').textContent = spec.note;
+        document.getElementById('fundingFirmConnBadge').textContent = tpl.conn || 'Tradovate · Rithmic';
+
         const accTrades = acc ? state.trades.filter((t) => t.accountName === acc.name) : [];
-        const totalPnl = accTrades.reduce((s, t) => s + Number(t.pnl || 0), 0);
+        const histPnl = accTrades.reduce((s, t) => s + Number(t.pnl || 0), 0);
+        const liveTodayPnl = acc ? (Number(acc.realized || 0) + Number(acc.unrealized || 0)) : 0;
+        const totalPnl = histPnl !== 0 ? histPnl : liveTodayPnl;
 
-        const targetPct = totalPnl > 0 ? Math.min(100, (totalPnl / tpl.target) * 100) : 0;
+        const targetVal = Math.max(100, Number(cfg.target || 2000));
+        const ddVal = Math.max(100, Number(cfg.drawdown || 2000));
+        const consLimit = Number(cfg.consistency);
+        const hasConsRule = consLimit > 0 && consLimit < 100;
+
+        const targetPct = totalPnl > 0 ? Math.min(100, (totalPnl / targetVal) * 100) : 0;
         document.getElementById('fundTargetPct').textContent = `${targetPct.toFixed(0)}%`;
-        document.getElementById('fundTargetAmount').textContent = `${fmtMoney(totalPnl)} / $${tpl.target.toLocaleString()}`;
+        document.getElementById('fundTargetAmount').textContent = `${fmtMoney(totalPnl)} / $${targetVal.toLocaleString()}`;
         document.getElementById('fundTargetBar').style.width = `${targetPct}%`;
-        document.getElementById('fundTargetSub').textContent = totalPnl >= tpl.target ? 'Meta de pase alcanzada' : `Faltan $${Math.max(0, tpl.target - totalPnl).toFixed(0)} para pasar`;
+        if (phase === 'funded') {
+          const aboveBuffer = Math.max(0, totalPnl - targetVal);
+          document.getElementById('fundTargetSub').textContent = totalPnl >= targetVal
+            ? `¡Colchón cubierto! Excedente retirable aprox: $${aboveBuffer.toFixed(0)}`
+            : `Faltan $${Math.max(0, targetVal - totalPnl).toFixed(0)} (${(100 - targetPct).toFixed(0)}%) para cubrir el colchón`;
+        } else {
+          document.getElementById('fundTargetSub').textContent = totalPnl >= targetVal
+            ? '¡Meta de pase alcanzada!'
+            : `Faltan $${Math.max(0, targetVal - totalPnl).toFixed(0)} (${(100 - targetPct).toFixed(0)}%) para pasar`;
+        }
 
-        const ddRem = Math.max(0, tpl.drawdown + Math.min(0, totalPnl));
-        const ddPct = (ddRem / tpl.drawdown) * 100;
-        document.getElementById('fundDdType').textContent = tpl.ddType;
-        document.getElementById('fundDdAmount').textContent = `$${ddRem.toFixed(0)} / $${tpl.drawdown.toLocaleString()}`;
+        const ddRem = Math.max(0, ddVal + Math.min(0, totalPnl));
+        const ddPct = Math.max(0, Math.min(100, (ddRem / ddVal) * 100));
+        document.getElementById('fundDdType').textContent = cfg.ddType || spec.ddType;
+        document.getElementById('fundDdAmount').textContent = `$${ddRem.toFixed(0)} / $${ddVal.toLocaleString()}`;
         document.getElementById('fundDdBar').style.width = `${ddPct}%`;
+        document.getElementById('fundDdSub').textContent = `${ddPct.toFixed(0)}% de margen antes de quemar (${cfg.ddType})`;
 
-        // Consistency by day
         const byDay = {};
         accTrades.forEach((t) => { byDay[t.date] = (byDay[t.date] || 0) + Number(t.pnl || 0); });
-        const bestDay = Math.max(0, ...Object.values(byDay));
+        const bestDay = Math.max(0, liveTodayPnl, ...Object.values(byDay));
         const consPct = totalPnl > 0 ? Math.min(100, (bestDay / totalPnl) * 100) : 0;
-        document.getElementById('fundConsLimitBadge').textContent = tpl.consistency === 100 ? 'Sin límite' : `Máx ${tpl.consistency}% / día`;
-        document.getElementById('fundConsValue').textContent = `${consPct.toFixed(1)}%`;
+        const maxTodayByCons = hasConsRule ? Math.max(100, Math.round((targetVal * consLimit) / 100)) : Math.round(targetVal * 0.4);
 
-        const baseRisk = Math.round(tpl.drawdown / 5);
+        document.getElementById('fundConsLimitBadge').textContent = hasConsRule ? `Máx ${consLimit}% / día` : 'Sin regla de consistencia';
+        document.getElementById('fundConsValue').textContent = hasConsRule
+          ? `${consPct.toFixed(1)}% usado ${consPct > consLimit ? '⚠️' : ''}`
+          : 'Libre (Sin límite %)';
+        document.getElementById('fundConsMaxToday').textContent = hasConsRule
+          ? `Tope hoy: $${maxTodayByCons.toLocaleString()}`
+          : `Meta sugerida hoy: $${maxTodayByCons.toLocaleString()}`;
+        document.getElementById('fundConsSub').textContent = hasConsRule
+          ? `Mejor día ($${bestDay.toFixed(0)}) vs ganancia acumulada; frena en $${maxTodayByCons.toLocaleString()} hoy para cumplir el ${consLimit}%.`
+          : 'Esta fondeadora/fase no exige límite % diario; define tu meta diaria para asegurar ganancias.';
+
+        document.getElementById('fundLockTargetLabel').textContent = hasConsRule
+          ? `Meta Máxima Hoy por Consistencia (${consLimit}%) ($)`
+          : 'Meta Diaria de Ganancia Hoy ($)';
+
+        const baseRisk = Math.round(ddVal / 5);
         const recRisk = state.survivalMode ? Math.round(baseRisk * 0.5) : baseRisk;
         document.getElementById('fundRecRisk').textContent = `$${recRisk} / día`;
         document.getElementById('fundSurvivalBadge').textContent = state.survivalMode ? 'Supervivencia -50%' : 'Normal';
         document.getElementById('fundSurvivalBadge').className = state.survivalMode
-          ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300'
-          : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
+          ? 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300'
+          : 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300';
+
+        const lockLossEl = document.getElementById('fundLockLossInput');
+        const lockTgtEl = document.getElementById('fundLockTargetInput');
+        if (lockLossEl && !lockLossEl.dataset.edited) lockLossEl.value = recRisk;
+        if (lockTgtEl && !lockTgtEl.dataset.edited) lockTgtEl.value = maxTodayByCons;
+      }
+
+      function switchFundingPhase(nextPhase) {
+        const acc = getActiveAccount();
+        const accKey = acc ? acc.name : 'default';
+        const cur = getAccountPropConfig(accKey);
+        const tpl = PROP_TEMPLATES.find((t) => t.id === cur.tplId) || PROP_TEMPLATES[0];
+        const spec = getPhaseSpec(tpl, nextPhase);
+        saveAccountPropConfig(accKey, {
+          tplId: tpl.id,
+          phase: nextPhase,
+          ddType: spec.ddType,
+          target: spec.target,
+          drawdown: spec.drawdown,
+          consistency: spec.consistency,
+        });
+        const lEl = document.getElementById('fundLockLossInput');
+        const tEl = document.getElementById('fundLockTargetInput');
+        if (lEl) delete lEl.dataset.edited;
+        if (tEl) delete tEl.dataset.edited;
+        renderFundingSection();
+      }
+
+      const phaseEvalBtn = document.getElementById('phaseEvalBtn');
+      const phaseFundedBtn = document.getElementById('phaseFundedBtn');
+      if (phaseEvalBtn) phaseEvalBtn.addEventListener('click', () => switchFundingPhase('eval'));
+      if (phaseFundedBtn) phaseFundedBtn.addEventListener('click', () => switchFundingPhase('funded'));
+
+      if (firmSelEl) {
+        firmSelEl.addEventListener('change', (e) => {
+          const acc = getActiveAccount();
+          const accKey = acc ? acc.name : 'default';
+          const cur = getAccountPropConfig(accKey);
+          const tpl = PROP_TEMPLATES.find((t) => t.id === e.target.value) || PROP_TEMPLATES[0];
+          const spec = getPhaseSpec(tpl, cur.phase);
+          saveAccountPropConfig(accKey, {
+            tplId: tpl.id,
+            phase: cur.phase,
+            ddType: spec.ddType,
+            target: spec.target,
+            drawdown: spec.drawdown,
+            consistency: spec.consistency,
+          });
+          const lEl = document.getElementById('fundLockLossInput');
+          const tEl = document.getElementById('fundLockTargetInput');
+          if (lEl) delete lEl.dataset.edited;
+          if (tEl) delete tEl.dataset.edited;
+          renderFundingSection();
+        });
+      }
+
+      ['fundingDdTypeSelect', 'fundingTargetInput', 'fundingDdInput', 'fundingConsInput'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('change', () => {
+          const acc = getActiveAccount();
+          const accKey = acc ? acc.name : 'default';
+          const cur = getAccountPropConfig(accKey);
+          cur.ddType = document.getElementById('fundingDdTypeSelect').value;
+          cur.target = Math.max(0, Number(document.getElementById('fundingTargetInput').value || 0));
+          cur.drawdown = Math.max(100, Number(document.getElementById('fundingDdInput').value || 2000));
+          const cRaw = Number(document.getElementById('fundingConsInput').value);
+          cur.consistency = isNaN(cRaw) ? 100 : Math.max(0, Math.min(100, cRaw));
+          saveAccountPropConfig(accKey, cur);
+          renderFundingSection();
+        });
+      });
+
+      ['fundLockLossInput', 'fundLockTargetInput'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', () => { el.dataset.edited = '1'; });
+      });
+
+      const fundActivateBtn = document.getElementById('fundActivateLockBtn');
+      if (fundActivateBtn) {
+        fundActivateBtn.addEventListener('click', async () => {
+          if (!LIVE_ACCOUNT_ID) {
+            showToast('Inicia sesión primero para activar el bloqueo.', 'error');
+            return;
+          }
+          const acc = getActiveAccount();
+          if (!acc) {
+            showToast('Conecta NinjaTrader 8 para seleccionar una cuenta real.', 'error');
+            return;
+          }
+          const dailyLimit = Number(document.getElementById('fundLockLossInput').value || 500);
+          const dailyTarget = Number(document.getElementById('fundLockTargetInput').value || 1500);
+          const maxTrades = Number(document.getElementById('fundLockMaxTradesInput').value || 4);
+          try {
+            const nextProtected = Array.from(new Set([...state.protectedAccounts, acc.name]));
+            const res = await fetch(`${LIVE_API_URL}/api/rules`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                accountId: LIVE_ACCOUNT_ID,
+                scope: acc.name,
+                protectedAccounts: nextProtected,
+                dailyLimit,
+                dailyTarget,
+                profitLockTrigger: Math.round(dailyTarget * 0.6),
+                profitLockFloor: Math.round(dailyTarget * 0.3),
+                maxTrades,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              showToast(data.error || 'No se pudo activar el bloqueo.', 'error');
+              return;
+            }
+            state.protectedAccounts = data.protectedAccounts || nextProtected;
+            state.rulesByScope[acc.name] = data.rule;
+            showToast(`Bloqueo de Fondeo activo en ${acc.name} (Pérdida $${dailyLimit} / Meta $${dailyTarget}).`, 'success');
+            renderAll();
+          } catch (err) {
+            showToast('Error conectando con el servidor.', 'error');
+          }
+        });
       }
 
       document.getElementById('survivalModeToggle').addEventListener('change', (e) => {
         state.survivalMode = e.target.checked;
+        const lEl = document.getElementById('fundLockLossInput');
+        if (lEl) delete lEl.dataset.edited;
         renderFundingSection();
       });
 
