@@ -1241,18 +1241,18 @@
       });
 
       window.handleSubscribeClick = async function (planType) {
-        if (!supabaseSession || !supabaseSession.access_token) {
+        if (!currentAuthSession || !currentAuthSession.access_token) {
           showToast('Inicia sesión primero para continuar con el pago.', 'info');
-          openAuthModal();
+          if (typeof authModal !== 'undefined' && authModal) authModal.classList.remove('hidden');
           return;
         }
         try {
           showToast('Generando link seguro de pago en Bold...', 'info');
-          const resp = await fetch(`${API_BASE}/api/payments/bold/create-link`, {
+          const resp = await fetch(`${LIVE_API_URL}/api/payments/bold/create-link`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${supabaseSession.access_token}`,
+              Authorization: `Bearer ${currentAuthSession.access_token}`,
             },
             body: JSON.stringify({ planType, currency: 'USD' }),
           });
@@ -1272,7 +1272,9 @@
           }
           window.location.href = data.url;
         } catch (err) {
-          showToast('Error conectando con la pasarela Bold: ' + err.message, 'error');
+          const errMsg = 'Error conectando con la pasarela Bold: ' + err.message;
+          showToast(errMsg, 'error');
+          alert(errMsg);
         }
       };
 
@@ -1293,12 +1295,14 @@
         if (!pendingLink && !urlParams.get('bold_ref')) return;
         if (pendingLink) {
           try {
-            const resp = await fetch(`${API_BASE}/api/payments/bold/verify/${encodeURIComponent(pendingLink)}`);
+            const resp = await fetch(`${LIVE_API_URL}/api/payments/bold/verify/${encodeURIComponent(pendingLink)}`);
             const data = await resp.json();
             if (data && data.status === 'PAID') {
               localStorage.removeItem('ps_pending_bold_link');
               showToast('¡Pago confirmado en Bold! Tu cuenta PropShield ha sido actualizada.', 'success');
-              if (typeof fetchMyProfile === 'function') await fetchMyProfile();
+              if (currentAuthSession && typeof syncAuthenticatedUser === 'function') {
+                await syncAuthenticatedUser(currentAuthSession);
+              }
             }
           } catch (e) {}
         }
