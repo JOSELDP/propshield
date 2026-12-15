@@ -1969,6 +1969,7 @@
                 accountId: LIVE_ACCOUNT_ID,
                 scope: acc.name,
                 protectedAccounts: nextProtected,
+                sessionDate: TODAY_KEY,
                 dailyLimit,
                 dailyTarget,
                 profitLockTrigger: Math.round(dailyTarget * 0.6),
@@ -1981,10 +1982,8 @@
               showToast(data.error || 'No se pudo activar el bloqueo.', 'error');
               return;
             }
-            state.protectedAccounts = data.protectedAccounts || nextProtected;
-            state.rulesByScope[acc.name] = data.rule;
             showToast(`Bloqueo de Fondeo activo en ${acc.name} (Pérdida $${dailyLimit} / Meta $${dailyTarget}).`, 'success');
-            renderAll();
+            await pollBackendDashboard();
           } catch (err) {
             showToast('Error conectando con el servidor.', 'error');
           }
