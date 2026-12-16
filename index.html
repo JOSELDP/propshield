@@ -833,6 +833,20 @@
                 </div>
               </div>
 
+              <div class="glass-tile rounded-2xl p-4 border border-emerald-500/25 bg-emerald-500/5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-bold text-white">Instalador Oficial PropShield NT8</p>
+                    <p class="text-[11px] text-slate-400">Add-On compilado (.zip) · Compatible con NinjaTrader 8.1+</p>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">v1.0</span>
+                </div>
+                <button id="downloadNt8AddonBtn" type="button" class="w-full py-2.5 px-4 rounded-xl btn-propshield text-slate-950 font-extrabold text-xs flex items-center justify-center gap-2 transition hover:brightness-110">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                  <span>Descargar Add-On PropShield (.zip)</span>
+                </button>
+              </div>
+
               <div>
                 <label class="block text-[11px] font-semibold text-slate-400 mb-1.5">Token de Sincronización</label>
                 <div class="flex gap-2">
@@ -843,7 +857,7 @@
 
               <div class="space-y-2.5 pt-2 border-t border-white/10">
                 <p class="text-xs font-bold text-white">Guía rápida en 3 pasos</p>
-                <p class="text-xs text-slate-400">1. Importa el Add-On en <span class="text-slate-200">Tools → Import → NinjaScript Add-On</span>.</p>
+                <p class="text-xs text-slate-400">1. Descarga <span class="text-slate-200 font-semibold">PropShield_NT8.zip</span> e impórtalo en <span class="text-slate-200">Tools → Import → NinjaScript Add-On</span>.</p>
                 <p class="text-xs text-slate-400">2. En el Control Center abre <span class="text-slate-200">New → TradeGuard Token</span> y pega tu token.</p>
                 <p class="text-xs text-slate-400">3. Recarga la Terminal para ver tus cuentas reales (ocultamos cuentas basura automáticamente).</p>
               </div>
@@ -2643,6 +2657,29 @@
         showToast('Token copiado.', 'success');
       }
       document.getElementById('copyTokenBtn').addEventListener('click', () => copyInput('ntTokenInput'));
+      const downloadNt8Btn = document.getElementById('downloadNt8AddonBtn');
+      if (downloadNt8Btn) {
+        downloadNt8Btn.addEventListener('click', () => {
+          if (!currentProfileAccount) {
+            showToast('Inicia sesión primero para descargar el Add-On de NinjaTrader 8.', 'error');
+            const authModal = document.getElementById('authModal');
+            if (authModal) authModal.classList.remove('hidden');
+            return;
+          }
+          if (!subscriptionActive) {
+            showToast('Tu licencia ha expirado. Activa un plan para descargar el Add-On.', 'error');
+            if (typeof switchTab === 'function') switchTab('plans');
+            return;
+          }
+          const a = document.createElement('a');
+          a.href = 'https://propshield.quantcore.online/PropShield_NT8.zip';
+          a.download = 'PropShield_NT8.zip';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showToast('Descargando PropShield_NT8.zip...', 'success');
+        });
+      }
       document.getElementById('copyProfileTokenBtn').addEventListener('click', () => copyInput('profileTokenInput'));
 
       document.getElementById('logoutBtn').addEventListener('click', async () => {
