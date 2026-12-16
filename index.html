@@ -157,11 +157,11 @@
                 </div>
                 <div class="glass-tile rounded-2xl p-3.5 border border-white/10">
                   <div class="flex items-center justify-between">
-                    <p class="text-[11px] text-slate-400">Multas</p>
-                    <span class="text-emerald-400 text-xs">$</span>
+                    <p class="text-[11px] text-slate-400">Conexión NT8</p>
+                    <span class="text-emerald-400 text-xs">⚡</span>
                   </div>
-                  <p id="profileStatPenalty" class="text-xl font-extrabold text-emerald-400 mono mt-1">$0 USD</p>
-                  <p class="text-[10px] text-slate-500">Pendientes</p>
+                  <p id="profileStatPenalty" class="text-sm font-extrabold text-emerald-400 mt-1.5">En Línea</p>
+                  <p class="text-[10px] text-slate-500">Add-On v2.6</p>
                 </div>
               </div>
 
@@ -344,7 +344,7 @@
       </header>
 
       <!-- Penalty Alert Banner (Shown only when penalty_due is true) -->
-      <div id="globalPenaltyBanner" class="hidden mx-4 lg:mx-6 mt-4 p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div id="globalPenaltyBanner" style="display:none!important" class="hidden mx-4 lg:mx-6 mt-4 p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <p class="text-sm font-bold text-rose-200">Multa Pendiente de Reactivación ($5 USD)</p>
           <p id="globalPenaltyText" class="text-xs text-rose-300/90 mt-0.5">Se detectó operación después de un bloqueo por pérdida máxima.</p>
@@ -2279,7 +2279,7 @@
           document.getElementById('profileStatTrades').textContent = String(state.trades.length);
           document.getElementById('profileStatProtected').textContent = String(state.protectedAccounts.length);
           document.getElementById('profileStatLock').textContent = state.lockedAccounts.length ? 'Bloqueo Activo' : 'Sin infracciones';
-          document.getElementById('profileStatPenalty').textContent = currentProfileAccount.penalty_due ? '$5 USD' : '$0 USD';
+          document.getElementById('profileStatPenalty').textContent = state.accounts.length ? 'Conectado' : 'En Espera';
 
           if (ntInp && !URL_USER_OVERRIDE) ntInp.value = currentProfileAccount.sync_token || '';
 
@@ -2318,7 +2318,7 @@
           if (profExpEl) profExpEl.textContent = expDate ? `Vence: ${expDate.toLocaleDateString('es-CO', { year: 'numeric', month: 'short', day: 'numeric' })}` : '';
           document.getElementById('brokerSubStatus').textContent = `${(currentProfileAccount.plan || 'trial').toUpperCase()} · Vence: ${expTxt}`;
 
-          const hasPen = Boolean(currentProfileAccount.penalty_due);
+          const hasPen = false;
           document.getElementById('globalPenaltyBanner').classList.toggle('hidden', !hasPen);
           document.getElementById('brokerPenaltyAmount').textContent = hasPen ? '$5 USD (Pendiente)' : '$0 USD';
           document.getElementById('brokerPenaltyAmount').className = `text-lg font-extrabold ${hasPen ? 'text-rose-400' : 'text-emerald-400'}`;
