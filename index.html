@@ -812,7 +812,7 @@
           </div>
 
           <!-- Penalty Card -->
-          <div class="glass-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="hidden glass-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4" style="display:none!important">
             <div>
               <h4 class="text-sm font-bold text-white">Reactivación por Multa ($5 USD)</h4>
               <p id="plansPenaltyDesc" class="text-xs text-slate-400 mt-0.5">Estado actual: Sin infracciones ($0 USD). Solo aplica si operas tras desactivar el Add-On después de un bloqueo por riesgo.</p>
@@ -860,7 +860,7 @@
                 <p id="brokerLockStatus" class="text-sm font-bold text-emerald-400">Activo · Sin infracciones</p>
               </div>
               <div id="brokerPenaltyBox" class="glass-tile rounded-2xl p-4 space-y-1">
-                <p class="text-[11px] text-slate-400">Multa por Evasión</p>
+                <p class="text-[11px] text-slate-400">Protección NT8</p>
                 <p id="brokerPenaltyAmount" class="text-lg font-extrabold text-emerald-400">$0 USD</p>
               </div>
             </div>
@@ -2320,7 +2320,7 @@
 
           const hasPen = false;
           document.getElementById('globalPenaltyBanner').classList.toggle('hidden', !hasPen);
-          document.getElementById('brokerPenaltyAmount').textContent = hasPen ? '$5 USD (Pendiente)' : '$0 USD';
+          document.getElementById('brokerPenaltyAmount').textContent = 'Sin restricciones';
           document.getElementById('brokerPenaltyAmount').className = `text-lg font-extrabold ${hasPen ? 'text-rose-400' : 'text-emerald-400'}`;
           const pBtn = document.getElementById('payPenaltyBtn');
           pBtn.textContent = hasPen ? 'Pagar Multa ($5 USD)' : 'Sin Multas';
